@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration | AIUB Notes</title>
+    <link rel="stylesheet" href="style.css?v=20.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .step-container {
+            display: none;
+        }
+
+        .step-container.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            gap: 1rem;
+        }
+
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .step-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container glass-container">
+        <!-- Logo -->
+        <div class="login-header">
+            <img src="/assets/aiub-logo-final.png" alt="AIUB Logo" class="login-logo">
+            <h2>Student Registration</h2>
+            <p class="text-muted">Join the AIUB NOTES</p>
+        </div>
+
+        <div class="step-indicator">
+            <div class="step-dot active" id="dot-1"></div>
+            <div class="step-dot" id="dot-2"></div>
+            <div class="step-dot" id="dot-3"></div>
+        </div>
+
+        <!-- Step 1: Initialization -->
+        <div id="step-1" class="step-container active">
+            <form id="init-form">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" name="username" placeholder="Choose a username" required
+                        minlength="3">
+                </div>
+                <div class="form-group">
+                    <label>Student ID</label>
+                    <div class="input-group">
+                        <input type="text" id="studentId" name="studentId" placeholder="22-XXXXX-X" required
+                            pattern="\d{2}-\d{5}-\d" maxlength="10">
+                        <span class="input-group-text">@student.aiub.edu</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    Send Verification Code <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <a href="/login.html" class="link">Already have an account? Login</a>
+            </div>
+        </div>
+
+        <!-- Step 2: Verification -->
+        <div id="step-2" class="step-container">
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <div
+                    style="width:50px; height:50px; background:rgba(16, 185, 129, 0.2); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem auto;">
+                    <i class="fa-solid fa-envelope-open-text" style="color:#10b981; font-size:1.5rem;"></i>
+                </div>
+                <h3>Check Your Email</h3>
+                <p class="text-muted">We sent a 6-digit code to your email.</p>
+            </div>
+            <form id="verify-form">
+                <div class="form-group">
+                    <label>Verification Code</label>
+                    <input type="text" id="code" name="code" placeholder="123456" required maxlength="6"
+                        style="text-align: center; letter-spacing: 5px; font-size: 1.2rem;">
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;">
+                    Verify Email <i class="fa-solid fa-check"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Step 3: Complete -->
+        <div id="step-3" class="step-container">
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <h3>Set Password</h3>
+                <p class="text-muted">Create a secure password to access your account.</p>
+            </div>
+            <form id="complete-form">
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter password" required
+                        minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="confirmPassword" placeholder="Confirm password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    Complete Registration <i class="fa-solid fa-rocket"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-msg" class="error-msg hidden" style="margin-top: 1rem;"></div>
+        <div id="success-msg" class="success-msg hidden"
+            style="margin-top: 1rem; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 0.8rem; border-radius: 6px; font-size: 0.9rem;">
+        </div>
+    </div>
+
+    <!-- Background Animation -->
+    <div class="background-globes">
+        <div class="globe globe-1"></div>
+        <div class="globe globe-2"></div>
+        <div class="globe globe-3"></div>
+    </div>
+
+    <script src="register.js?v=5.0"></script>
+</body>
+
+</html>

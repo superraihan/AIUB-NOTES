@@ -1,0 +1,36 @@
+# .env file (contains sensitive data)
+*.env
+
+# Node modules
+node_modules/
+
+# Uploads directory (contains user files)
+uploads/*
+!uploads/.gitkeep
+
+# Debug and test files
+debug-*.js
+test-*.js
+check-*.js
+reset-*.js
+show-*.js
+seed-database.js
+migrate-data.js
+
+# Database files
+database.json
+*.sql
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

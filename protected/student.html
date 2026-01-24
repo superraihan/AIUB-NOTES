@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | NotesApp</title>
+    <link rel="stylesheet" href="/style.css?v=20.0">
+    <link rel="stylesheet" href="/loading.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+    <!-- Welcome Splash Screen -->
+    <div id="welcome-splash" class="splash-screen">
+        <div class="splash-content">
+            <h1 class="splash-title">Hello, Student <span class="wave">👋</span></h1>
+            <p class="splash-subtitle">Welcome back to your learning hub</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const splash = document.getElementById('welcome-splash');
+            const subtitle = document.getElementById('welcome-subtitle');
+
+            if (!sessionStorage.getItem('studentWelcomeShown_v2')) {
+                if (splash) {
+                    splash.style.display = 'flex';
+                    setTimeout(() => {
+                        splash.classList.add('fade-out');
+                        setTimeout(() => splash.remove(), 800);
+                        sessionStorage.setItem('studentWelcomeShown_v2', 'true');
+                    }, 2500);
+                }
+            } else {
+                if (splash) splash.remove();
+                if (subtitle) subtitle.style.display = 'none';
+            }
+        });
+    </script>
+
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">
+                <img src="/assets/aiub-logo-final.png" alt="AIUB" style="height: 60px; width: auto; margin-right: 0;">
+                AIUB<span>Notes</span>
+            </div>
+            <ul class="nav-links">
+                <li class="active" onclick="switchTab('dashboard', this)">
+                    <a href="#"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+                </li>
+                <li onclick="switchTab('all-notes', this)">
+                    <a href="#"><i class="fa-solid fa-book-open"></i> Browse Notes</a>
+                </li>
+                <li onclick="switchTab('settings', this)">
+                    <a href="#"><i class="fa-solid fa-gear"></i> Settings</a>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <li class="nav-links" style="list-style: none;">
+                    <a href="/api/logout" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </li>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="top-bar">
+                <div>
+                    <h2 class="typing-text">Hello, <span class="fire-text" id="dashboard-username">Student</span></h2>
+                    <p id="welcome-subtitle" class="text-muted fade-in-up">Welcome back to your dashboard</p>
+                </div>
+            </div>
+
+            <script>
+                // Populate username from session storage or fetch it
+                document.addEventListener('DOMContentLoaded', async () => {
+                    let storedUser = sessionStorage.getItem('username');
+
+                    if (!storedUser) {
+                        try {
+                            const res = await fetch('/api/me');
+                            const data = await res.json();
+                            if (data.success && data.username) {
+                                storedUser = data.username;
+                                sessionStorage.setItem('username', storedUser);
+                            }
+                        } catch (err) {
+                            console.error('Failed to fetch user session');
+                        }
+                    }
+
+                    if (storedUser) {
+                        // Capitalize first letter
+                        const displayUser = storedUser.charAt(0).toUpperCase() + storedUser.slice(1);
+
+                        // Update Top Bar
+                        const dashboardName = document.getElementById('dashboard-username');
+                        if (dashboardName) dashboardName.textContent = displayUser;
+
+                        // Update Splash Screen
+                        const splashTitle = document.querySelector('.splash-title');
+                        if (splashTitle) {
+                            // Keep the wave icon
+                            splashTitle.innerHTML = `Hello, ${displayUser} <span class="wave">👋</span>`;
+                        }
+                    }
+                });
+            </script>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="section-content active">
+                <div class="stats-grid" style="display: flex; justify-content: center;">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-file-lines"></i></div>
+                        <div class="stat-info">
+                            <h3>Available Notes</h3>
+                            <p class="number" id="total-notes">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-container mt-2">
+                    <h3>Recent Uploads</h3>
+                    <div id="recent-notes-list" class="notes-grid" style="margin-top: 1rem;">
+                        <!-- Recent notes preview -->
+                        <p class="text-muted">Loading recent notes...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Browse Notes Section -->
+            <div id="all-notes-section" class="section-content">
+                <h3>Browse All Notes</h3>
+
+                <!-- Controls -->
+                <div class="repo-controls glass-container mb-2"
+                    style="display: flex; gap: 1rem; padding: 1rem; align-items: center;">
+                    <div style="flex: 2;">
+                        <input type="text" id="admin-search" placeholder="Search by title..." class="form-control"
+                            style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text-main);">
+                    </div>
+                    <div style="flex: 1;">
+                        <select id="admin-filter-subject" class="form-control"
+                            style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text-main);">
+                            <option value="">All Subjects</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                        <select id="admin-filter-semester" class="form-control"
+                            style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text-main);">
+                            <option value="">All Semesters</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button onclick="clearFilters()" class="btn btn-secondary" title="Clear all filters"
+                            style="padding: 0.6rem 1rem; white-space: nowrap;">
+                            <i class="fa-solid fa-filter-circle-xmark"></i> Clear Filters
+                        </button>
+                    </div>
+                    <div style="color: var(--text-muted); font-size: 0.9rem; white-space: nowrap;">
+                        <span id="admin-note-count">0</span> notes
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Subject</th>
+                                <th>Semester</th>
+                                <th>Topic</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manage-notes-list">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="settings-section" class="section-content">
+                <h3>Settings</h3>
+
+                <div class="glass-container" style="padding: 2rem; max-width: 600px; margin: 1.5rem auto 0 auto;">
+                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                        <div
+                            style="width: 40px; height: 40px; background: rgba(16, 185, 129, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-user-pen" style="color: #10b981; font-size: 1.2rem;"></i>
+                        </div>
+                        <h3 style="margin: 0;">Update Profile</h3>
+                    </div>
+                    <form id="update-profile-form"
+                        style="margin-bottom: 3rem; border-bottom: 1px solid var(--border); padding-bottom: 2rem;">
+                        <div class="form-group">
+                            <label>New Username</label>
+                            <input type="text" name="username" placeholder="Enter new username" required minlength="3">
+                        </div>
+                        <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 1rem;">
+                            Update Username
+                        </button>
+                    </form>
+
+                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                        <div
+                            style="width: 40px; height: 40px; background: rgba(99, 102, 241, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-key" style="color: #6366f1; font-size: 1.2rem;"></i>
+                        </div>
+                        <h3 style="margin: 0;">Change Password</h3>
+                    </div>
+                    <form id="change-password-form">
+                        <div class="form-group">
+                            <label>Current Password</label>
+                            <input type="password" name="currentPassword" placeholder="Enter current password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>New Password</label>
+                            <input type="password" name="newPassword" placeholder="Enter new password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" name="confirmPassword" placeholder="Confirm new password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                            Update Password
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Document Preview Overlay (Same as Admin) -->
+    <div id="preview-overlay" class="preview-overlay hidden" onclick="hidePreview()">
+        <div class="preview-container" onclick="event.stopPropagation()">
+            <div class="preview-header">
+                <h4 id="preview-title">Document Preview</h4>
+                <button class="preview-close-btn" onclick="hidePreview()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="preview-body" class="preview-body"></div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div class="loading-text">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/jszip.min.js"
+        onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'"></script>
+    <script src="/js/docx-preview.min.js"
+        onerror="this.src='https://cdn.jsdelivr.net/npm/docx-preview@0.1.15/dist/docx-preview.min.js'"></script>
+    <script src="/utils.js"></script>
+    <script src="/app.js?v=22.0"></script>
+</body>
+
+</html>
