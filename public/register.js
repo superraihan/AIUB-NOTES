@@ -66,6 +66,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (result.success) {
                     currentEmail = data.email;
                     showStep(1); // Go to verification
+
+                    // DEV HELP: Auto-fill for convenience, but remove alert
+                    if (result.debugCode) {
+                        console.log('DEV MODE: Verification code is:', result.debugCode);
+                        document.getElementById('code').value = result.debugCode;
+                    }
+
                     // Auto focus code input
                     setTimeout(() => document.getElementById('code').focus(), 500);
                 } else {

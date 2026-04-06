@@ -93,10 +93,10 @@ const deleteAdmin = async (req, res) => {
             return res.status(400).json({ success: false, message: 'User is not an admin' });
         }
 
-        // Soft delete (paranoid mode)
-        await admin.destroy();
+        // Force delete (Hard delete from DB)
+        await admin.destroy({ force: true });
 
-        res.json({ success: true, message: 'Admin deleted successfully' });
+        res.json({ success: true, message: 'Admin permanently deleted' });
     } catch (err) {
         console.error('Delete Admin Error:', err);
         res.status(500).json({ success: false, message: 'Error deleting admin' });
@@ -113,8 +113,9 @@ const deleteStudent = async (req, res) => {
         if (student.role !== 'student') {
             return res.status(400).json({ success: false, message: 'Cannot delete admin using this endpoint' });
         }
-        await student.destroy();
-        res.json({ success: true, message: 'Student deleted successfully' });
+        // Force delete (Hard delete from DB)
+        await student.destroy({ force: true });
+        res.json({ success: true, message: 'Student and related data permanently deleted' });
     } catch (err) {
         console.error('Delete Student Error:', err);
         res.status(500).json({ success: false, message: 'Error deleting student' });

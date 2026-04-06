@@ -131,7 +131,7 @@ async function startServer() {
         console.log('✅ Database connection established successfully.');
 
         // Sync all models with database (creates tables if they don't exist)
-        await sequelize.sync({ alter: true });
+        await sequelize.sync({ alter: false });
         console.log('✅ Database tables synchronized.');
 
         // Start the server (Using server.listen instead of app.listen)

@@ -173,8 +173,12 @@ const initiateRegister = async (req, res) => {
             });
         }
 
-        // Return success WITHOUT the code
-        res.json({ success: true, message: 'Verification code sent to your email' });
+        // Return success
+        const responseData = { success: true, message: 'Verification code sent to your email' };
+        if (process.env.NODE_ENV === 'development') {
+            responseData.debugCode = code; // Send code to frontend for debugging
+        }
+        res.json(responseData);
 
     } catch (err) {
         console.error('Init Register Error:', err);
@@ -257,7 +261,11 @@ const forgotPassword = async (req, res) => {
             console.log(`\n>>> ⚠️ RESET EMAIL FAILED. (See above for code) <<<\n`);
         }
 
-        res.json({ success: true, message: 'Password reset code sent to your email' });
+        const responseData = { success: true, message: 'Password reset code sent to your email' };
+        if (process.env.NODE_ENV === 'development') {
+            responseData.debugCode = code;
+        }
+        res.json(responseData);
     } catch (err) {
         console.error('Forgot Password Error:', err);
         res.status(500).json({ success: false, message: 'Server error' });

@@ -8,6 +8,7 @@ const sequelize = new Sequelize(
     process.env.DB_PASSWORD || 'admin123',
     {
         host: process.env.DB_HOST || 'localhost',
+        port: parseInt(process.env.DB_PORT) || 3306,
         dialect: process.env.DB_DIALECT || 'mysql',
         logging: process.env.NODE_ENV === 'development' ? console.log : false,
 
@@ -52,6 +53,12 @@ const sequelize = new Sequelize(
         // Query optimization
         benchmark: process.env.NODE_ENV === 'development', // Log query execution time
         dialectOptions: {
+            ssl: process.env.DB_SSL === 'true'
+                ? {
+                    minVersion: 'TLSv1.2',
+                    rejectUnauthorized: true
+                }
+                : false,
             connectTimeout: 60000, // 60 seconds connection timeout
             timezone: '+06:00' // Bangladesh timezone
         }
