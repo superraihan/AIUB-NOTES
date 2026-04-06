@@ -319,74 +319,75 @@ window.showPreview = async (filename, title) => {
     const ext = filename.split('.').pop().toLowerCase();
     const filePath = `/uploads/${filename}`;
 
-    previewBody.innerHTML = '<div style="text-align:center; padding:2rem;"><i class="fa-solid fa-spinner fa-spin fa-2x"></i></div>';
-    previewOverlay.classList.remove('hidden');
+    // Clear previous content
+    previewBody.innerHTML = '';
+    previewBody.style.overflow = 'auto'; // Ensure scrolling is enabled
 
-    try {
-        // Step 1: Pre-check if file exists
-        const check = await fetch(filePath, { method: 'HEAD' });
-        if (!check.ok) throw new Error('File not found or expired from server');
+    if (ext === 'pdf') {
+        previewBody.innerHTML = `<iframe src="${filePath}#toolbar=0&navpanes=0"></iframe>`;
+        previewBody.style.overflow = 'hidden';
+    } else if (ext === 'docx') {
+        // Clear and set up body for Word preview
+        previewBody.innerHTML = '<div style="text-align:center; padding:2rem; color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin fa-2x"></i><br><br>Loading document...</div>';
+        previewBody.style.overflow = 'auto';
+        previewBody.style.display = 'block';
+        previewBody.style.alignItems = '';
+        previewBody.style.justifyContent = '';
 
-        if (ext === 'pdf') {
-            previewBody.style.height = '85vh';
-            previewBody.innerHTML = `<iframe src="${filePath}#toolbar=0&navpanes=0" style="width:100%; height:100%; border:none;"></iframe>`;
-            previewBody.style.overflow = 'hidden';
-        } else if (ext === 'docx') {
-            previewBody.style.height = '85vh';
-            previewBody.style.overflow = 'auto'; // Allow scrolling for docs
-            
-            // Container for Word styling (Premium Paper Feel)
-            const docContainer = document.createElement('div');
-            docContainer.className = 'docx-preview-container';
-            docContainer.style.background = '#f0f0f0'; // Slight grey for paper contrast
-            docContainer.style.padding = '30px 10px';
-            docContainer.style.minHeight = '100%';
-            docContainer.style.display = 'flex';
-            docContainer.style.justifyContent = 'center';
-            previewBody.appendChild(docContainer);
-
-            const paper = document.createElement('div');
-            paper.className = 'premium-paper';
-            paper.style.backgroundColor = 'white';
-            paper.style.color = '#333';
-            paper.style.padding = '40px';
-            paper.style.width = '100%';
-            paper.style.maxWidth = '800px';
-            paper.style.boxShadow = '0 10px 40px rgba(0,0,0,0.3)';
-            paper.style.minHeight = '100%';
-            docContainer.appendChild(paper);
-
-            // Step 2: Fetch and render
+        try {
             const response = await fetch(filePath);
+            if (!response.ok) throw new Error('Failed to load file. It may have expired from the server.');
             const blob = await response.blob();
-            
+
+            // Clear loading state
+            previewBody.innerHTML = '';
+
             if (window.docx) {
-                await window.docx.renderAsync(blob, paper, null, {
-                    className: "docx_viewer",
-                    inWrapper: false,
+                // Use inWrapper:true so docx-preview creates its own .docx-wrapper with white page sections
+                await window.docx.renderAsync(blob, previewBody, null, {
+                    className: "docx",
+                    inWrapper: true,
                     ignoreWidth: false,
-                    ignoreHeight: false
+                    ignoreHeight: false,
+                    ignoreFonts: false,
+                    breakPages: true,
+                    ignoreLastRenderedPageBreak: true,
+                    experimental: true,
+                    trimXmlDeclaration: true,
+                    useBase64URL: true,
+                    debug: false
                 });
             } else {
-                throw new Error('docx-preview library missing');
+                throw new Error('docx-preview library failed to load');
             }
+        } catch (error) {
+            console.error('Docx render error:', error);
+            previewBody.innerHTML = `
+                <div class="doc-preview">
+                    <i class="fa-solid fa-triangle-exclamation" style="color:#ef4444; font-size:3rem;"></i>
+                    <p style="margin-top:1rem; font-size:1.1rem; color:white;">Preview Unavailable</p>
+                    <p class="doc-hint">${error.message}</p>
+                    <a href="${filePath}" download class="btn btn-primary" style="margin-top:1.5rem;">
+                        <i class="fa-solid fa-download"></i> Download File
+                    </a>
+                </div>
+            `;
         }
-    } catch (error) {
-        console.error('Preview Error:', error);
+    } else {
+        // Other file types or .doc
         previewBody.innerHTML = `
             <div class="doc-preview">
-                <i class="fa-solid fa-triangle-exclamation fa-4x" style="color:#ef4444; margin-bottom:1rem;"></i>
-                <h3 style="color:white;">Preview Unavailable</h3>
-                <p style="color:#94a3b8; max-width:400px; margin:0.5rem auto;">${error.message === 'File not found or expired from server' 
-                    ? 'Note: On the free version of our host, uploaded files expire after a period of inactivity or server restart.' 
-                    : error.message}</p>
-                <a href="${filePath}" download class="btn btn-primary" style="margin-top:1.5rem; display:inline-flex; align-items:center; gap:0.5rem;">
-                    <i class="fa-solid fa-download"></i> Download Original File
+                <i class="fa-solid fa-file${['doc', 'docx'].includes(ext) ? '-word' : ''}"></i>
+                <p>${ext === 'doc' ? 'Word Document (.doc)' : 'File Preview'}</p>
+                <p class="doc-hint">Preview not available for this file type</p>
+                <a href="${filePath}" download class="btn btn-primary" style="margin-top:1rem;">
+                    <i class="fa-solid fa-download"></i> Download to View
                 </a>
             </div>
         `;
     }
 
+    previewOverlay.classList.remove('hidden');
     document.body.style.overflow = 'hidden'; // Prevent background scroll
 };
 
