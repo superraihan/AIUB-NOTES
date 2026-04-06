@@ -53,13 +53,13 @@ const sequelize = new Sequelize(
         // Query optimization
         benchmark: process.env.NODE_ENV === 'development', // Log query execution time
         dialectOptions: {
-            ssl: process.env.DB_SSL === 'true'
+            ssl: (process.env.DB_SSL === 'true' || process.env.NODE_ENV === 'production')
                 ? {
                     minVersion: 'TLSv1.2',
                     rejectUnauthorized: true
                 }
                 : false,
-            connectTimeout: 60000, // 60 seconds connection timeout
+            connectTimeout: 90000, // 90 seconds connection timeout
             timezone: '+06:00' // Bangladesh timezone
         }
     }

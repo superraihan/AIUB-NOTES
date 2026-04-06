@@ -8,6 +8,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const compression = require('compression');
 const apiRoutes = require('./src/routes/api');
 const sequelize = require('./src/config/database');
 const models = require('./src/models');
@@ -16,6 +17,9 @@ const logger = require('./src/config/logger');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
+
+// Enable Gzip Compression for all responses
+app.use(compression());
 
 const PORT = process.env.PORT || 3005;
 
@@ -77,9 +81,19 @@ app.use(session({
 // API Routes with rate limiting
 app.use('/api', apiLimiter, apiRoutes);
 
-// Static Files
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static Files with caching
+const cacheTime = 86400000 * 7; // 7 days
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: cacheTime }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: 0 })); // Don't cache uploads
+
+// API Routes
+app.get('/api/health', (req, res) => {
+    res.json({ 
+        status: 'ok', 
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString()
+    });
+});
 
 // Protected Routes (Page Guards)
 const sendProtectedFile = (res, filePath) => {
