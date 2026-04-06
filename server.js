@@ -4,6 +4,7 @@ require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const { Server } = require('socket.io');
 const helmet = require('helmet');
@@ -23,9 +24,11 @@ app.use(compression());
 
 const PORT = process.env.PORT || 3005;
 
-// Security Middleware
+// Security Middleware Optimized for Document Previews
 app.use(helmet({
-    contentSecurityPolicy: false // Disable to allow inline scripts (adjust for production)
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" }, // Allow iframe to load our files
+    frameguard: false // Allow iframes for PDF preview
 }));
 
 // Rate limiting for API routes
@@ -137,9 +140,24 @@ app.use((err, req, res, next) => {
     });
 });
 
+// JSON 404 for missing uploads
+app.use('/uploads', (req, res) => {
+    res.status(404).json({
+        success: false,
+        message: 'File not found or has expired from the server.'
+    });
+});
+
 // Initialize Database and Start Server
 async function startServer() {
     try {
+        // Ensure uploads directory exists
+        const uploadsDir = path.join(__dirname, 'uploads');
+        if (!fs.existsSync(uploadsDir)) {
+            fs.mkdirSync(uploadsDir, { recursive: true });
+            console.log('📁 Created uploads directory.');
+        }
+
         console.log('🚀 Starting server initialization...');
         console.log(`📡 Database Host: ${process.env.DB_HOST || 'localhost'}`);
         console.log(`🛢️  Database Name: ${process.env.DB_NAME || 'online_notes_system'}`);
