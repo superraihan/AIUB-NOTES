@@ -151,7 +151,8 @@ async function startServer() {
         // Start the server (Using server.listen instead of app.listen)
         server.listen(PORT, () => {
             console.log(`✅ Server running at http://localhost:${PORT}`);
-            console.log(`🗄️  Using MySQL database: online_notes_system`);
+            console.log(`🗄️  Using MySQL database: ${process.env.DB_NAME || 'online_notes_system'}`);
+            console.log(`📡 Database Host: ${process.env.DB_HOST || 'localhost'}`);
             console.log(`👤 Admin: admin / admin123`);
             console.log(`🎓 Student: student / student123`);
             console.log(`📡 Socket.io initialized for real-time updates`);
