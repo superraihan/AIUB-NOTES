@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/emailService');
+const { clearStatsCache } = require('./NoteController');
 const User = require('../models/User');
 
 const login = async (req, res) => {
@@ -83,9 +84,13 @@ const createAdmin = async (req, res) => {
         await User.create({
             username,
             password: hashedPassword,
-            role: 'admin'
+            role: 'admin',
+            isVerified: true
         });
 
+        // Clear stats cache
+        clearStatsCache();
+ 
         res.json({ success: true, message: 'New admin created successfully' });
     } catch (err) {
         console.error('Create Admin Error:', err);
@@ -174,11 +179,7 @@ const initiateRegister = async (req, res) => {
         }
 
         // Return success
-        const responseData = { success: true, message: 'Verification code sent to your email' };
-        if (process.env.NODE_ENV === 'development') {
-            responseData.debugCode = code; // Send code to frontend for debugging
-        }
-        res.json(responseData);
+        res.json({ success: true, message: 'Verification code sent to your email' });
 
     } catch (err) {
         console.error('Init Register Error:', err);
@@ -204,6 +205,9 @@ const verifyEmail = async (req, res) => {
         user.verificationCode = null; // Clear code
         await user.save();
 
+        // Clear stats cache
+        clearStatsCache();
+ 
         res.json({ success: true, message: 'Email verified! Please set your password.', username: user.username });
     } catch (err) {
         res.status(500).json({ success: false, message: 'Server error' });
@@ -232,6 +236,9 @@ const completeRegistration = async (req, res) => {
         req.session.role = user.role;
         req.session.username = user.username;
 
+        // Clear stats cache
+        clearStatsCache();
+ 
         res.json({ success: true, message: 'Registration complete!', role: user.role });
     } catch (err) {
         res.status(500).json({ success: false, message: 'Server error' });
@@ -261,11 +268,8 @@ const forgotPassword = async (req, res) => {
             console.log(`\n>>> ⚠️ RESET EMAIL FAILED. (See above for code) <<<\n`);
         }
 
-        const responseData = { success: true, message: 'Password reset code sent to your email' };
-        if (process.env.NODE_ENV === 'development') {
-            responseData.debugCode = code;
-        }
-        res.json(responseData);
+        // Return success
+        res.json({ success: true, message: 'Password reset code sent to your email' });
     } catch (err) {
         console.error('Forgot Password Error:', err);
         res.status(500).json({ success: false, message: 'Server error' });

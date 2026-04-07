@@ -11,6 +11,11 @@ const getUploadPath = (filename) => path.join(__dirname, '../../uploads', filena
 let statsCache = null;
 let statsCacheTime = null;
 const STATS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+ 
+const clearStatsCache = () => {
+    statsCache = null;
+    statsCacheTime = null;
+};
 
 const getNotes = async (req, res) => {
     try {
@@ -93,7 +98,7 @@ const uploadNote = async (req, res) => {
         });
 
         // Invalidate stats cache when new note added
-        statsCache = null;
+        clearStatsCache();
 
         // Emit real-time event
         if (req.io) {
@@ -134,7 +139,7 @@ const updateNote = async (req, res) => {
         await note.update(updates);
 
         // Invalidate stats cache
-        statsCache = null;
+        clearStatsCache();
 
         res.json({ success: true, message: 'Note updated successfully', note: note });
     } catch (err) {
@@ -156,7 +161,7 @@ const deleteNote = async (req, res) => {
             await note.destroy();
 
             // Invalidate stats cache
-            statsCache = null;
+            clearStatsCache();
 
             res.json({ success: true, message: 'Note deleted successfully' });
         } else {
@@ -178,21 +183,21 @@ const getStats = async (req, res) => {
         }
 
         // Fetch fresh stats (optimized count queries)
-        const [userCount, adminCount, noteCount] = await Promise.all([
-            User.count(),
-            User.count({ where: { role: 'admin' } }),
+        const [studentCount, adminCount, noteCount] = await Promise.all([
+            User.count({ where: { role: 'student', isVerified: true } }),
+            User.count({ where: { role: 'admin', isVerified: true } }),
             Note.count()
         ]);
 
         // Update cache
-        statsCache = { users: userCount, admins: adminCount, notes: noteCount };
+        statsCache = { students: studentCount, admins: adminCount, notes: noteCount };
         statsCacheTime = now;
 
         res.json({ ...statsCache, cached: false });
     } catch (err) {
         console.error('Stats Error:', err);
-        res.status(500).json({ users: 0, admins: 0, notes: 0, error: err.message });
+        res.status(500).json({ students: 0, admins: 0, notes: 0, error: err.message });
     }
 };
 
-module.exports = { getNotes, uploadNote, updateNote, deleteNote, getStats };
+module.exports = { getNotes, uploadNote, updateNote, deleteNote, getStats, clearStatsCache };

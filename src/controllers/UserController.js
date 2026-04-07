@@ -1,9 +1,10 @@
 const User = require('../models/User');
+const { clearStatsCache } = require('./NoteController');
 
 const getStudents = async (req, res) => {
     try {
         const students = await User.findAll({
-            where: { role: 'student' },
+            where: { role: 'student', isVerified: true },
             attributes: ['id', 'username', 'isBlocked']
         });
         res.json(students);
@@ -19,6 +20,10 @@ const toggleBlock = async (req, res) => {
         if (user) {
             user.isBlocked = !user.isBlocked;
             await user.save();
+ 
+            // Clear stats cache
+            clearStatsCache();
+ 
             res.json({ success: true, isBlocked: user.isBlocked });
         } else {
             res.status(404).json({ message: 'User not found' });
@@ -115,6 +120,10 @@ const deleteStudent = async (req, res) => {
         }
         // Force delete (Hard delete from DB)
         await student.destroy({ force: true });
+ 
+        // Clear stats cache
+        clearStatsCache();
+ 
         res.json({ success: true, message: 'Student and related data permanently deleted' });
     } catch (err) {
         console.error('Delete Student Error:', err);

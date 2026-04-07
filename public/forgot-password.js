@@ -78,12 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentEmail = email;
                     showStep(1); // Go to code verification
 
-                    // DEV HELP: Auto-fill for convenience
-                    if (result.debugCode) {
-                        console.log('DEV MODE: Reset code is:', result.debugCode);
-                        document.getElementById('code').value = result.debugCode;
-                    }
-
                     setTimeout(() => document.getElementById('code').focus(), 500);
                 } else {
                     showError(result.message);

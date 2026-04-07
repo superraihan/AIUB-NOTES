@@ -665,7 +665,7 @@ async function loadStats() {
             const usersEl = document.getElementById('total-users');
             const adminsEl = document.getElementById('total-admins');
             const notesEl = document.getElementById('total-notes');
-            if (usersEl) usersEl.textContent = data.users;
+            if (usersEl) usersEl.textContent = data.students;
             if (adminsEl) adminsEl.textContent = data.admins;
             if (notesEl) notesEl.textContent = data.notes;
         }
