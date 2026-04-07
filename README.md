@@ -1,4 +1,4 @@
-# AIUB Online Library Management System
+# AIUB NOTES
 
 A premium, web-based platform for sharing and managing academic resources at AIUB. Built with modern web technologies, focusing on performance, security, and a stunning user experience.
 
