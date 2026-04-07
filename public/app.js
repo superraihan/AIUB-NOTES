@@ -324,51 +324,84 @@ window.showPreview = async (filename, title) => {
     previewBody.style.overflow = 'auto'; // Ensure scrolling is enabled
 
     if (ext === 'pdf') {
+        previewBody.style.display = 'flex'; // Reset to flex to center PDF
+        previewBody.style.alignItems = 'center';
         previewBody.innerHTML = `<iframe src="${filePath}#toolbar=0&navpanes=0"></iframe>`;
         previewBody.style.overflow = 'hidden';
     } else if (ext === 'docx') {
-        // Clear and set up body for Word preview
-        previewBody.innerHTML = '<div style="text-align:center; padding:2rem; color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin fa-2x"></i><br><br>Loading document...</div>';
-        previewBody.style.overflow = 'auto';
+        // Change display to block so it renders from the absolute top instead of flex centering
         previewBody.style.display = 'block';
-        previewBody.style.alignItems = '';
-        previewBody.style.justifyContent = '';
+        
+        // Create container for docx
+        const docContainer = document.createElement('div');
+        docContainer.style.width = '100%';
+        docContainer.style.backgroundColor = 'white';
+        docContainer.style.color = 'black';
+        docContainer.style.padding = '40px';
+        docContainer.style.minHeight = '100%';
+        previewBody.appendChild(docContainer);
+
+        // Show loading state
+        docContainer.innerHTML = '<div style="text-align:center; padding:2rem; color:#666;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem; margin-bottom:1rem;"></i><br>Loading document...</div>';
 
         try {
             const response = await fetch(filePath);
-            if (!response.ok) throw new Error('Failed to load file. It may have expired from the server.');
+            if (!response.ok) {
+                if (response.status === 404) {
+                    throw new Error('File not found on the server. The file might have been deleted or moved.');
+                }
+                throw new Error(`Failed to load file (${response.status} ${response.statusText})`);
+            }
             const blob = await response.blob();
 
-            // Clear loading state
-            previewBody.innerHTML = '';
+            // Clear loading and render
+            docContainer.innerHTML = '';
 
+            // Render using docx-preview
+            // Render using docx-preview
             if (window.docx) {
-                // Use inWrapper:true so docx-preview creates its own .docx-wrapper with white page sections
-                await window.docx.renderAsync(blob, previewBody, null, {
-                    className: "docx",
-                    inWrapper: true,
+                await window.docx.renderAsync(blob, docContainer, null, {
+                    className: "docx_viewer",
+                    inWrapper: false,
                     ignoreWidth: false,
                     ignoreHeight: false,
                     ignoreFonts: false,
                     breakPages: true,
                     ignoreLastRenderedPageBreak: true,
-                    experimental: true,
+                    experimental: false,
                     trimXmlDeclaration: true,
-                    useBase64URL: true,
+                    useBase64URL: false,
+                    useMathMLPolyfill: false,
                     debug: false
                 });
+                
+                // Force the scroll container to start at the absolute top 
+                // Because sometimes the renderer leaves the scrollbar in the middle
+                previewBody.scrollTop = 0;
+                docContainer.scrollTop = 0;
             } else {
-                throw new Error('docx-preview library failed to load');
+                console.error('docx-preview library not loaded');
+                docContainer.innerHTML = `
+                    <div class="doc-preview">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <p>Preview Library Missing</p>
+                        <p class="doc-hint">The document preview library failed to load.</p>
+                        <p class="doc-hint">Please check your internet connection or defined paths.</p>
+                        <a href="${filePath}" download class="btn btn-primary" style="margin-top:1rem;">
+                            <i class="fa-solid fa-download"></i> Download to View
+                        </a>
+                    </div>
+                `;
             }
         } catch (error) {
             console.error('Docx render error:', error);
             previewBody.innerHTML = `
                 <div class="doc-preview">
-                    <i class="fa-solid fa-triangle-exclamation" style="color:#ef4444; font-size:3rem;"></i>
-                    <p style="margin-top:1rem; font-size:1.1rem; color:white;">Preview Unavailable</p>
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p>Error loading document</p>
                     <p class="doc-hint">${error.message}</p>
-                    <a href="${filePath}" download class="btn btn-primary" style="margin-top:1.5rem;">
-                        <i class="fa-solid fa-download"></i> Download File
+                    <a href="${filePath}" download class="btn btn-primary" style="margin-top:1rem;">
+                        <i class="fa-solid fa-download"></i> Download to View
                     </a>
                 </div>
             `;
