@@ -143,5 +143,3 @@ mysql -u root -p online_notes_system < backups/your-backup-file.sql
 - **Dark Mode:** Toggle between Light and Glass-Dark themes.
 
 ---
-
-&copy; 2026 AIUB Notes System. Built with ❤️ for Students.
