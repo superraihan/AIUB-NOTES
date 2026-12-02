@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Dashboard | NotesApp</title>
     <link rel="icon" type="image/png" href="/assets/aiub-logo.png">
-    <link rel="stylesheet" href="/style.css?v=20.0">
+    <link rel="stylesheet" href="/style.css?v=21.0">
+    <link rel="stylesheet" href="/responsive.css?v=1.0">
+    <link rel="stylesheet" href="/courses-notifications.css?v=1.0">
     <link rel="stylesheet" href="/loading.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
@@ -55,6 +57,9 @@
                 <li onclick="switchTab('all-notes', this)">
                     <a href="#"><i class="fa-solid fa-book-open"></i> Browse Notes</a>
                 </li>
+                <li onclick="switchTab('courses', this)">
+                    <a href="#"><i class="fa-solid fa-graduation-cap"></i> My Courses</a>
+                </li>
                 <li onclick="switchTab('settings', this)">
                     <a href="#"><i class="fa-solid fa-gear"></i> Settings</a>
                 </li>
@@ -65,13 +70,36 @@
                 </li>
             </div>
         </nav>
+        <!-- Mobile sidebar backdrop -->
+        <div class="sidebar-backdrop"></div>
 
         <!-- Main Content -->
         <main class="main-content">
             <div class="top-bar">
-                <div>
-                    <h2 class="typing-text">Hello, <span class="fire-text" id="dashboard-username">Student</span></h2>
-                    <p id="welcome-subtitle" class="text-muted fade-in-up">Welcome back to your dashboard</p>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button class="sidebar-toggle" aria-label="Toggle menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2 class="typing-text">Hello, <span class="fire-text" id="dashboard-username">Student</span></h2>
+                        <p id="welcome-subtitle" class="text-muted fade-in-up">Welcome back to your dashboard</p>
+                    </div>
+                </div>
+                <!-- Notification Bell -->
+                <div class="notif-wrapper">
+                    <button id="notif-bell" class="notif-bell" onclick="toggleNotifPanel(event)" aria-label="Notifications">
+                        <i class="fa-solid fa-bell"></i>
+                        <span id="notif-badge" class="notif-badge hidden">0</span>
+                    </button>
+                    <div id="notif-panel" class="notif-panel hidden">
+                        <div class="notif-panel-header">
+                            <h4><i class="fa-solid fa-bell"></i> Notifications</h4>
+                            <button onclick="markAllNotifsRead(event)">Mark all read</button>
+                        </div>
+                        <div id="notif-list" class="notif-list">
+                            <p class="notif-empty">No notifications yet</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -129,6 +157,20 @@
                         <!-- Recent notes preview -->
                         <p class="text-muted">Loading recent notes...</p>
                     </div>
+                </div>
+            </div>
+
+            <!-- My Courses Section -->
+            <div id="courses-section" class="section-content">
+                <h3><i class="fa-solid fa-graduation-cap" style="color:#a5b4fc; margin-right:0.5rem;"></i>My Courses</h3>
+
+                <div class="courses-summary">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span id="courses-summary">Register for your courses below. When the admin uploads notes for a registered course, you will get a notification — notes in courses you are NOT registered for will never notify you.</span>
+                </div>
+
+                <div id="courses-grid" class="courses-grid">
+                    <p class="text-muted">Loading courses...</p>
                 </div>
             </div>
 
@@ -266,7 +308,7 @@
     <script src="/js/docx-preview.min.js"
         onerror="this.src='https://cdn.jsdelivr.net/npm/docx-preview@0.1.15/dist/docx-preview.min.js'"></script>
     <script src="/utils.js"></script>
-    <script src="/app.js?v=23.0"></script>
+    <script src="/app.js?v=28.0"></script>
 </body>
 
 </html>

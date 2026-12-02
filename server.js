@@ -13,6 +13,7 @@ const apiRoutes = require('./src/routes/api');
 const sequelize = require('./src/config/database');
 const models = require('./src/models');
 const logger = require('./src/config/logger');
+const { isEmailConfigured } = require('./src/services/emailService');
 
 const app = express();
 const server = http.createServer(app);
@@ -49,6 +50,13 @@ app.use((req, res, next) => {
 
 // Request logging with Winston
 app.use((req, res, next) => {
+    // Log the public hostname once per unique host so the live preview URL
+    // can be recovered from logs after the user opens the preview panel.
+    const host = req.headers.host || 'unknown';
+    if (host !== 'localhost:3000' && host !== 'localhost:81' && host !== '::1' && !req._hostLogged) {
+        console.log(`>>> PUBLIC HOST SEEN: ${host} (${req.method} ${req.path}) <<<`);
+        req._hostLogged = true;
+    }
     logger.info(`${req.method} ${req.path}`, { ip: req.ip });
     next();
 });
@@ -66,7 +74,9 @@ app.use((req, res, next) => {
 });
 
 // Session Setup with secure configuration
-app.use(session({
+// Defined once and reused by BOTH Express and Socket.io so that the
+// websocket handshake can authenticate the user via the session cookie.
+const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || 'fallback-secret-key-change-in-production',
     resave: false,
     saveUninitialized: false,
@@ -76,7 +86,25 @@ app.use(session({
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
     },
     name: 'sessionId' // Don't use default 'connect.sid'
-}));
+});
+app.use(sessionMiddleware);
+
+// Socket.io authentication: run the session middleware on the handshake
+// request, then join each logged-in user to their own private room
+// (`user_<id>`). Server events emitted to that room reach exactly one user.
+io.use((socket, next) => {
+    sessionMiddleware(socket.request, socket.request.res || {}, next);
+});
+
+io.on('connection', (socket) => {
+    const userId = socket.request.session ? socket.request.session.userId : null;
+    if (userId) {
+        socket.join(`user_${userId}`);
+        console.log(`Socket connected: user_${userId} (${socket.id})`);
+    } else {
+        console.log(`Guest socket connected (${socket.id})`);
+    }
+});
 
 // API Routes with rate limiting
 app.use('/api', apiLimiter, apiRoutes);
@@ -158,6 +186,13 @@ async function startServer() {
             console.log(`✅ Server running at http://localhost:${PORT}`);
             console.log(`👤 Admin: admin / admin123`);
             console.log(`🎓 Student: student / student123`);
+            if (isEmailConfigured()) {
+                console.log(`📧 EMAIL DELIVERY: ENABLED via ${process.env.EMAIL_USER} (codes go to real mailboxes)`);
+            } else {
+                console.log(`📧 EMAIL DELIVERY: DISABLED - no SMTP credentials in .env`);
+                console.log(`   -> Verification codes will be SHOWN ON SCREEN instead of emailed (dev fallback).`);
+                console.log(`   -> To send codes to real mailboxes: see EMAIL_SETUP.md, then restart the server.`);
+            }
             console.log(`📡 Socket.io initialized for real-time updates`);
         });
     } catch (error) {

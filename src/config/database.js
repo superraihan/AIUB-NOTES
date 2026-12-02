@@ -1,5 +1,9 @@
 const { Sequelize } = require('sequelize');
+const path = require('path');
 require('dotenv').config();
+
+const DIALECT = process.env.DB_DIALECT || 'mysql';
+const IS_SQLITE = DIALECT === 'sqlite';
 
 // Use environment variables for database configuration
 const sequelize = new Sequelize(
@@ -9,7 +13,11 @@ const sequelize = new Sequelize(
     {
         host: process.env.DB_HOST || 'localhost',
         port: parseInt(process.env.DB_PORT) || 3306,
-        dialect: process.env.DB_DIALECT || 'mysql',
+        dialect: DIALECT,
+        // SQLite: file location for persistence (falls back to temp file)
+        storage: IS_SQLITE
+            ? (process.env.DB_STORAGE || path.join(__dirname, '../../data/aiub-notes.db'))
+            : undefined,
         logging: process.env.NODE_ENV === 'development' ? console.log : false,
 
         // Optimized connection pool for better concurrency
@@ -52,7 +60,7 @@ const sequelize = new Sequelize(
 
         // Query optimization
         benchmark: process.env.NODE_ENV === 'development', // Log query execution time
-        dialectOptions: {
+        dialectOptions: IS_SQLITE ? {} : {
             ssl: (process.env.DB_SSL === 'true' || process.env.NODE_ENV === 'production')
                 ? {
                     minVersion: 'TLSv1.2',

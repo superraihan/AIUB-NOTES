@@ -1,35 +1,22 @@
-# .env file (contains sensitive data)
+# Secrets — never publish
+.env
 *.env
 
-# Node modules
+# Dependencies
 node_modules/
 
-# Uploads directory (contains user files)
+# Runtime data — never publish (database, user files, logs)
+data/
 uploads/*
 !uploads/.gitkeep
-
-# Debug and test files
-debug-*.js
-test-*.js
-check-*.js
-reset-*.js
-show-*.js
-seed-database.js
-migrate-data.js
-
-# Database files
-database.json
-*.sql
-
-# Logs
 logs/
 *.log
+*.db
+*.sqlite*
 
-# OS files
+# OS / IDE
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
 *.swp

@@ -37,15 +37,29 @@ function showNotification(message, type = 'success') {
 // Socket.io Real-time Notifications
 if (typeof io !== 'undefined') {
     const socket = io();
-    socket.on('new-note', (data) => {
-        // Only show notification for students or if on dashboard
-        if (!window.location.pathname.includes('admin')) {
-            showNotification(`🔔 New Note Uploaded: ${data.title} (${data.subject})`, 'success');
 
-            // Refresh list if function exists
-            if (typeof loadNotes === 'function') {
-                loadNotes(false);
-            }
+    // Targeted notification: the server emits 'new-notification' ONLY to
+    // the private room (user_<id>) of students registered for the note's
+    // course. Unregistered students / other courses never receive it.
+    socket.on('new-notification', (data) => {
+        if (!window.location.pathname.includes('admin')) {
+            showNotification(`🔔 New note in ${data.courseName}: "${data.title}"`, 'success');
+
+            // Refresh badge + panel + notes list
+            if (typeof loadNotifications === 'function') loadNotifications();
+            if (typeof loadNotes === 'function') loadNotes(false);
+        }
+    });
+
+    // A course the student was registered for was deleted by an admin.
+    // Their registration was cancelled — explain why notifications stop.
+    socket.on('course-deleted', (data) => {
+        if (!window.location.pathname.includes('admin')) {
+            showNotification(`📚 "${data.courseName}" was removed by an admin. You will no longer receive notifications for it.`, 'error');
+
+            // Refresh course cards + notifications panel
+            if (typeof loadCourses === 'function') loadCourses();
+            if (typeof loadNotifications === 'function') loadNotifications();
         }
     });
 }
@@ -600,7 +614,19 @@ window.editNote = (id) => {
 
     editingNoteId = id;
     uploadForm.title.value = note.title;
-    uploadForm.subject.value = note.subject;
+
+    // Preselect the note's course (falls back to a course matching the subject
+    // for notes created before the course system existed)
+    const courseSelect = document.getElementById('course-select');
+    if (courseSelect) {
+        let val = note.courseId ? String(note.courseId) : '';
+        if (!val) {
+            const match = myCourses.find(c => c.name === note.subject);
+            if (match) val = String(match.id);
+        }
+        courseSelect.value = val;
+    }
+
     uploadForm.semester.value = note.semester;
     uploadForm.topic.value = note.topic;
 
@@ -772,8 +798,10 @@ window.confirmDelete = async () => {
 // Smooth Scrolling for Navigation Links
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
+        const hrefAttr = this.getAttribute('href');
+        if (!hrefAttr || hrefAttr === '#') return; // placeholder links: sidebar nav uses switchTab instead
         e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
+        const target = document.querySelector(hrefAttr);
         if (target) {
             target.scrollIntoView({
                 behavior: 'smooth',
@@ -972,10 +1000,13 @@ window.addEventListener('DOMContentLoaded', () => {
     if (path.includes('/admin') || path === '/admin') {
         console.log('Admin page detected, loading notes...');
         loadNotes(true); // Load as admin
+        loadCourses();   // Fill the upload form course dropdown
         updateDashboardGreeting(); // Update greeting
     } else if (path.includes('/student') || path === '/student') {
         console.log('Student page detected, loading notes...');
         loadNotes(false); // Load as student
+        loadCourses();    // Course registration section
+        loadNotifications(); // Bell badge + panel
         updateDashboardGreeting(); // Update greeting
     }
 });
@@ -1111,6 +1142,9 @@ window.confirmDelete = async () => {
         } else if (deleteType === 'student') {
             url = `/api/users/${itemToDelete}`;
             successMsg = '✅ Student deleted successfully!';
+        } else if (deleteType === 'course') {
+            url = `/api/courses/${itemToDelete}`;
+            successMsg = '✅ Course deleted successfully!';
         } else {
             url = `/api/notes/${itemToDelete}`;
             successMsg = '✅ Document deleted successfully!';
@@ -1120,13 +1154,15 @@ window.confirmDelete = async () => {
         const data = await res.json();
 
         if (data.success) {
-            showNotification(successMsg, 'success');
+            showNotification(data.message ? `✅ ${data.message}` : successMsg, 'success');
             if (deleteType === 'admin') {
                 loadAdmins();
                 loadStats();
             } else if (deleteType === 'student') {
                 loadStudents();
                 loadStats();
+            } else if (deleteType === 'course') {
+                loadCourses(); // refreshes Existing Courses table + upload dropdown
             } else {
                 loadNotes(true);
                 loadStats();
@@ -1158,6 +1194,349 @@ window.switchTab = (tabId, element) => {
         loadAdmins();
     } else if (tabId === 'students') {
         loadStudents();
+    } else if (tabId === 'courses') {
+        loadCourses();
+    } else if (tabId === 'dashboard') {
+        // Keep notification badge fresh when returning to the dashboard
+        if (typeof loadNotifications === 'function') loadNotifications();
+    }
+
+    // Close the mobile drawer after choosing a section
+    const layout = document.querySelector('.admin-layout');
+    if (layout) layout.classList.remove('sidebar-open');
+};
+
+// ============================================
+// MOBILE NAVIGATION (Dashboard drawer + Landing menu)
+// Safe to run on every page: each block activates
+// only when its elements exist.
+// ============================================
+(function () {
+    const initMobileNav = () => {
+        // --- Dashboard sidebar drawer ---
+        const layout = document.querySelector('.admin-layout');
+        const toggle = layout ? layout.querySelector('.sidebar-toggle') : null;
+        const backdrop = layout ? layout.querySelector('.sidebar-backdrop') : null;
+
+        if (layout && toggle) {
+            const closeSidebar = () => layout.classList.remove('sidebar-open');
+
+            toggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                layout.classList.toggle('sidebar-open');
+            });
+
+            if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+            // Close drawer when the Logout link is clicked (switchTab handles section links)
+            layout.querySelectorAll('.sidebar a[href]:not([href="#"])').forEach((a) => {
+                a.addEventListener('click', closeSidebar);
+            });
+
+            // Close on Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeSidebar();
+            });
+        }
+
+        // --- Landing page dropdown menu ---
+        const navToggle = document.getElementById('nav-toggle');
+        const navMenu = document.getElementById('nav-menu');
+
+        if (navToggle && navMenu) {
+            navToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const open = navMenu.classList.toggle('open');
+                navToggle.classList.toggle('open', open);
+                navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+
+            navMenu.querySelectorAll('a').forEach((a) => {
+                a.addEventListener('click', () => {
+                    navMenu.classList.remove('open');
+                    navToggle.classList.remove('open');
+                    navToggle.setAttribute('aria-expanded', 'false');
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!navMenu.contains(e.target) && !navToggle.contains(e.target)) {
+                    navMenu.classList.remove('open');
+                    navToggle.classList.remove('open');
+                    navToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initMobileNav);
+    } else {
+        initMobileNav();
+    }
+})();
+
+// ============================================
+// COURSE REGISTRATION + TARGETED NOTIFICATIONS
+// Students register for multiple courses on "My Courses" and get
+// notified only about notes uploaded for their registered courses.
+// Safe to load on every page: each function guards its elements.
+// ============================================
+
+let myCourses = [];
+
+// --- Courses ---
+const loadCourses = async () => {
+    try {
+        const res = await fetch('/api/courses');
+        if (res.status === 401 || res.status === 403) return;
+        if (!res.ok) return;
+        const data = await res.json();
+        myCourses = data.courses || [];
+        renderCourses();          // student dashboard section (no-op on admin)
+        renderAdminCourses();     // admin "Existing Courses" table (no-op on student)
+        fillAdminCourseSelect();  // admin upload form dropdown (no-op on student)
+    } catch (err) {
+        console.error('loadCourses error:', err);
+        const grid = document.getElementById('courses-grid');
+        if (grid) grid.innerHTML = '<p class="text-muted">Failed to load courses. Please refresh.</p>';
     }
 };
+
+const renderCourses = () => {
+    const grid = document.getElementById('courses-grid');
+    if (!grid) return; // Not on the student dashboard
+
+    const enrolledCount = myCourses.filter(c => c.enrolled).length;
+    const summary = document.getElementById('courses-summary');
+    if (summary) {
+        summary.textContent = enrolledCount > 0
+            ? `You are registered for ${enrolledCount} course${enrolledCount > 1 ? 's' : ''}. You will be notified whenever new notes are uploaded for any of them — and never for courses you are not registered for.`
+            : 'You are not registered for any course yet, so you will not receive any notifications. Register below to start getting notified about new notes.';
+    }
+
+    if (myCourses.length === 0) {
+        grid.innerHTML = '<p class="text-muted">No courses are available yet. Ask an admin to add courses.</p>';
+        return;
+    }
+
+    grid.innerHTML = myCourses.map(c => `
+        <div class="course-card ${c.enrolled ? 'enrolled' : ''}">
+            <div class="course-card-head">
+                ${c.code ? `<span class="course-code">${escapeHtml(c.code)}</span>` : '<span></span>'}
+                ${c.enrolled ? '<span class="course-enrolled-badge"><i class="fa-solid fa-circle-check"></i> Registered</span>' : ''}
+            </div>
+            <h4 class="course-name">${escapeHtml(c.name)}</h4>
+            ${c.description ? `<p class="course-desc">${escapeHtml(c.description)}</p>` : '<p class="course-desc" style="opacity:0.6;">No description</p>'}
+            <div class="course-foot">
+                <span class="course-count"><i class="fa-solid fa-users"></i> ${c.enrolledCount} registered</span>
+                ${c.enrolled
+                    ? `<button class="btn btn-sm btn-secondary" onclick="unregisterCourse(${c.id})" style="padding: 0.4rem 0.8rem;"><i class="fa-solid fa-bell-slash"></i> Unregister</button>`
+                    : `<button class="btn btn-sm btn-primary" onclick="registerCourse(${c.id})" style="padding: 0.4rem 0.8rem;"><i class="fa-solid fa-bell"></i> Register</button>`}
+            </div>
+        </div>
+    `).join('');
+};
+
+// --- Admin: Existing Courses table ---
+const renderAdminCourses = () => {
+    const tbody = document.getElementById('admin-course-list');
+    if (!tbody) return; // Not on the admin dashboard
+
+    if (myCourses.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-muted" style="text-align:center;">No courses yet. Add your first course above.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = myCourses.map(c => `
+        <tr>
+            <td>${c.code ? `<span class="course-code">${escapeHtml(c.code)}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td style="font-weight:600;">${escapeHtml(c.name)}</td>
+            <td class="text-muted">${c.description ? escapeHtml(c.description) : '—'}</td>
+            <td><i class="fa-solid fa-users"></i> ${c.enrolledCount}</td>
+            <td><i class="fa-solid fa-file-lines"></i> ${c.noteCount}</td>
+            <td>
+                <button onclick="deleteCourse(${c.id})" class="btn btn-sm btn-danger" title="Delete course">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+};
+
+// --- Admin: delete course ---
+// Reuses the shared confirmation modal (deleteType = 'course').
+window.deleteCourse = (id) => {
+    const course = myCourses.find(c => c.id === id);
+    if (!course) return;
+
+    deleteType = 'course';
+    itemToDelete = id;
+    const modal = document.getElementById('delete-modal');
+    modal.querySelector('.modal-title').textContent = 'Delete Course?';
+    const impacts = [];
+    if (course.enrolledCount > 0) {
+        impacts.push(`${course.enrolledCount} registered student${course.enrolledCount > 1 ? 's' : ''} will be unregistered and no longer notified for it`);
+    }
+    if (course.noteCount > 0) {
+        impacts.push(`${course.noteCount} note${course.noteCount > 1 ? 's' : ''} will be kept but unlinked from it`);
+    }
+    modal.querySelector('.modal-message').textContent =
+        `Are you sure you want to delete "${course.name}"?` +
+        (impacts.length ? ` ${impacts.join(', and ')}.` : ' No students or notes are linked to it.') +
+        ' This action cannot be undone.';
+    modal.classList.remove('hidden');
+};
+
+window.registerCourse = async (id) => {
+    try {
+        const res = await fetch(`/api/courses/${id}/register`, { method: 'POST' });
+        const data = await res.json();
+        showNotification(data.message || (data.success ? 'Registered' : 'Registration failed'), data.success ? 'success' : 'error');
+        if (data.success) loadCourses();
+    } catch (err) {
+        console.error('registerCourse error:', err);
+        showNotification('Error registering for course', 'error');
+    }
+};
+
+window.unregisterCourse = async (id) => {
+    try {
+        const res = await fetch(`/api/courses/${id}/unregister`, { method: 'POST' });
+        const data = await res.json();
+        showNotification(data.message || (data.success ? 'Unregistered' : 'Unregister failed'), data.success ? 'success' : 'error');
+        if (data.success) loadCourses();
+    } catch (err) {
+        console.error('unregisterCourse error:', err);
+        showNotification('Error unregistering from course', 'error');
+    }
+};
+
+// --- Admin: upload form course dropdown + add-course form ---
+const fillAdminCourseSelect = () => {
+    const select = document.getElementById('course-select');
+    if (!select || myCourses.length === 0) return;
+
+    const current = select.value;
+    select.innerHTML = '<option value="">— Select course —</option>' +
+        myCourses.map(c => `<option value="${c.id}">${c.code ? escapeHtml(c.code) + ' · ' : ''}${escapeHtml(c.name)}</option>`).join('');
+
+    // Restore selection across reloads (e.g. after adding a course)
+    if (current && myCourses.some(c => String(c.id) === current)) {
+        select.value = current;
+    }
+};
+
+const addCourseForm = document.getElementById('add-course-form');
+if (addCourseForm) {
+    addCourseForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(addCourseForm).entries());
+        const submitBtn = addCourseForm.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+
+        try {
+            const res = await fetch('/api/courses', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                showNotification(`✅ Course "${payload.name}" added`, 'success');
+                addCourseForm.reset();
+                loadCourses();
+            } else {
+                showNotification(data.message || 'Failed to add course', 'error');
+            }
+        } catch (err) {
+            console.error('addCourse error:', err);
+            showNotification('Error adding course', 'error');
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+}
+
+// --- Notifications (bell + panel) ---
+const loadNotifications = async () => {
+    const listEl = document.getElementById('notif-list');
+    const badge = document.getElementById('notif-badge');
+    if (!listEl || !badge) return; // Not on the student dashboard
+
+    try {
+        const res = await fetch('/api/notifications');
+        if (res.status === 401 || res.status === 403) return;
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Badge
+        const unread = data.unread || 0;
+        if (unread > 0) {
+            badge.textContent = unread > 99 ? '99+' : String(unread);
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+
+        // Panel list
+        const items = data.notifications || [];
+        if (items.length === 0) {
+            listEl.innerHTML = '<p class="notif-empty">No notifications yet.<br>Register for courses to get notified about new notes.</p>';
+            return;
+        }
+
+        listEl.innerHTML = items.map(n => `
+            <div class="notif-item ${n.isRead ? 'read' : 'unread'}" onclick="markNotifRead(${n.id}, event)">
+                <div class="notif-icon"><i class="fa-solid fa-file-circle-plus"></i></div>
+                <div class="notif-body">
+                    <div class="notif-title">${escapeHtml(n.title)}</div>
+                    <div class="notif-message">${escapeHtml(n.message)}</div>
+                    <div class="notif-time">${formatDate(n.createdAt)}</div>
+                </div>
+                ${n.isRead ? '' : '<span class="notif-dot"></span>'}
+            </div>
+        `).join('');
+    } catch (err) {
+        console.error('loadNotifications error:', err);
+    }
+};
+
+window.toggleNotifPanel = (event) => {
+    if (event) event.stopPropagation();
+    const panel = document.getElementById('notif-panel');
+    if (!panel) return;
+    panel.classList.toggle('hidden');
+    if (!panel.classList.contains('hidden')) loadNotifications();
+};
+
+window.markNotifRead = async (id, event) => {
+    if (event) event.stopPropagation();
+    try {
+        await fetch(`/api/notifications/${id}/read`, { method: 'POST' });
+        loadNotifications();
+    } catch (err) {
+        console.error('markNotifRead error:', err);
+    }
+};
+
+window.markAllNotifsRead = async (event) => {
+    if (event) event.stopPropagation();
+    try {
+        await fetch('/api/notifications/read-all', { method: 'POST' });
+        loadNotifications();
+    } catch (err) {
+        console.error('markAllNotifsRead error:', err);
+    }
+};
+
+// Close the notification panel when clicking anywhere else
+document.addEventListener('click', (e) => {
+    const panel = document.getElementById('notif-panel');
+    const bell = document.getElementById('notif-bell');
+    if (panel && bell && !panel.classList.contains('hidden') &&
+        !panel.contains(e.target) && !bell.contains(e.target)) {
+        panel.classList.add('hidden');
+    }
+});
 

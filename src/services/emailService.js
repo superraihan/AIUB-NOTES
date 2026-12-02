@@ -1,19 +1,6 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
-const transporter = nodemailer.createTransport({
-    host: process.env.EMAIL_HOST || 'smtp.gmail.com', // Default to Gmail
-    port: parseInt(process.env.EMAIL_PORT) || 587,
-    secure: false, // true for 465, false for other ports (587 uses STARTTLS)
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    },
-    tls: {
-        rejectUnauthorized: true // Gmail requires valid certificates
-    }
-});
-
 const fs = require('fs');
 const path = require('path');
 
@@ -23,9 +10,48 @@ const logEmailStatus = (msg) => {
     fs.appendFileSync(logPath, `[${timestamp}] ${msg}\n`);
 };
 
+// Returns true when SMTP credentials are present in .env
+const isEmailConfigured = () => {
+    return !!(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+};
+
+// Create the transporter lazily and only when credentials exist,
+// so a missing configuration fails fast with a clear message
+// instead of the cryptic "Missing credentials for PLAIN" SMTP error.
+let transporter = null;
+const getTransporter = () => {
+    if (!isEmailConfigured()) return null;
+    if (!transporter) {
+        transporter = nodemailer.createTransport({
+            host: process.env.EMAIL_HOST || 'smtp.gmail.com', // Default to Gmail
+            port: parseInt(process.env.EMAIL_PORT) || 587,
+            secure: parseInt(process.env.EMAIL_PORT) === 465, // true for 465, false for other ports (587 uses STARTTLS)
+            auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS
+            },
+            tls: {
+                rejectUnauthorized: true // Gmail requires valid certificates
+            }
+        });
+    }
+    return transporter;
+};
+
+const emailNotConfiguredWarning = (to) => {
+    const msg = `SKIPPED: Email to ${to} NOT sent. SMTP is not configured. ` +
+        `Set EMAIL_HOST / EMAIL_PORT / EMAIL_USER / EMAIL_PASS in .env to enable real delivery.`;
+    logEmailStatus(msg);
+    console.log(`\n>>> ⚠️ ${msg} <<<\n`);
+};
+
 const sendVerificationEmail = async (to, code) => {
+    if (!isEmailConfigured()) {
+        emailNotConfiguredWarning(to);
+        return false;
+    }
     try {
-        const info = await transporter.sendMail({
+        const info = await getTransporter().sendMail({
             from: `AIUB Notes <${process.env.EMAIL_USER}>`, // More professional sender format
             to: to,
             subject: 'AIUB Library Verification Code',
@@ -67,8 +93,12 @@ const sendVerificationEmail = async (to, code) => {
 
 
 const sendPasswordResetEmail = async (to, code) => {
+    if (!isEmailConfigured()) {
+        emailNotConfiguredWarning(to);
+        return false;
+    }
     try {
-        const info = await transporter.sendMail({
+        const info = await getTransporter().sendMail({
             from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
             to: to,
             subject: 'AIUB Library Password Reset',
@@ -111,4 +141,27 @@ const sendPasswordResetEmail = async (to, code) => {
     }
 };
 
-module.exports = { sendVerificationEmail, sendPasswordResetEmail };
+// Sends a plain test email so SMTP credentials can be verified quickly
+// (used by POST /api/email-test, admin only)
+const sendTestEmail = async (to) => {
+    if (!isEmailConfigured()) {
+        emailNotConfiguredWarning(to);
+        return false;
+    }
+    try {
+        const info = await getTransporter().sendMail({
+            from: `AIUB Notes <${process.env.EMAIL_USER}>`,
+            to: to,
+            subject: 'AIUB Notes - SMTP Test',
+            text: 'If you received this email, your SMTP configuration works. Verification codes will now be delivered to student mailboxes.'
+        });
+        logEmailStatus(`SUCCESS: Test email sent to ${to}. ID: ${info.messageId}`);
+        return true;
+    } catch (error) {
+        logEmailStatus(`ERROR: Failed to send test email to ${to}. Reason: ${error.message}`);
+        console.error('Error sending test email:', error);
+        return false;
+    }
+};
+
+module.exports = { sendVerificationEmail, sendPasswordResetEmail, sendTestEmail, isEmailConfigured };

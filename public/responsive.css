@@ -1,0 +1,513 @@
+/* ============================================
+   RESPONSIVE LAYER — loaded after style.css
+   Desktop layout stays untouched; breakpoints:
+   1024px (tablet), 768px (mobile), 480px (small phone)
+   ============================================ */
+
+/* --- Mobile-only UI primitives (hidden on desktop) --- */
+.sidebar-toggle,
+.sidebar-backdrop {
+    display: none;
+}
+
+.nav-toggle {
+    display: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 42px;
+    height: 42px;
+    padding: 0 10px;
+    cursor: pointer;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+}
+
+.nav-toggle span {
+    display: block;
+    height: 2px;
+    width: 100%;
+    background: var(--text-main);
+    border-radius: 2px;
+    transition: transform 0.25s, opacity 0.25s;
+}
+
+.nav-toggle.open span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.nav-toggle.open span:nth-child(2) {
+    opacity: 0;
+}
+
+.nav-toggle.open span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+/* --- Form layout helpers (replace inline styles) --- */
+.form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+}
+
+.form-row {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.form-row > .form-group {
+    flex: 1;
+    min-width: 0;
+}
+
+/* ============================================
+   TABLET — max-width 1024px
+   ============================================ */
+@media (max-width: 1024px) {
+    .sidebar {
+        width: 220px;
+        padding: 1.25rem;
+    }
+
+    .logo {
+        font-size: 1.3rem;
+        margin-bottom: 2rem;
+    }
+
+    .logo img {
+        height: 48px !important;
+    }
+
+    .main-content {
+        padding: 1.5rem;
+    }
+
+    th,
+    td {
+        padding: 0.8rem 1rem;
+    }
+}
+
+/* ============================================
+   MOBILE — max-width 768px
+   ============================================ */
+@media (max-width: 768px) {
+
+    /* ---------- Dashboard shell: drawer sidebar ---------- */
+    .admin-layout {
+        display: block;
+        position: relative;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 260px;
+        max-width: 82vw;
+        z-index: 1200;
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        padding: 1.5rem;
+    }
+
+    .admin-layout.sidebar-open .sidebar {
+        transform: translateX(0);
+    }
+
+    .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(2px);
+        z-index: 1100;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+    }
+
+    .admin-layout.sidebar-open .sidebar-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .sidebar-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 1.1rem;
+        cursor: pointer;
+    }
+
+    .sidebar-toggle:active {
+        background: rgba(99, 102, 241, 0.2);
+    }
+
+    .main-content {
+        padding: 1.25rem 1rem 2rem;
+        width: 100%;
+    }
+
+    .top-bar {
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    /* ---------- Tables: scroll horizontally ---------- */
+    .table-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+        min-width: 600px;
+    }
+
+    th,
+    td {
+        padding: 0.75rem 0.85rem;
+        font-size: 0.92rem;
+    }
+
+    /* Compact icon-only action buttons inside tables */
+    td .btn {
+        font-size: 0;
+        gap: 0;
+        padding: 0.5rem 0.6rem;
+    }
+
+    td .btn i {
+        font-size: 0.95rem;
+    }
+
+    td .btn .badge {
+        font-size: 0.75rem;
+    }
+
+    /* ---------- Filter / search bar stacks ---------- */
+    .repo-controls {
+        flex-wrap: wrap !important;
+        gap: 0.75rem !important;
+    }
+
+    .repo-controls > div {
+        flex: 1 1 100% !important;
+        min-width: 0;
+    }
+
+    .repo-controls > div:last-child {
+        flex: 0 0 auto !important;
+    }
+
+    .repo-controls > div button {
+        width: 100%;
+    }
+
+    /* ---------- Forms stack vertically ---------- */
+    .form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0 !important;
+    }
+
+    .form-row {
+        flex-direction: column;
+        gap: 0 !important;
+    }
+
+    .upload-zone {
+        padding: 1.5rem 1rem;
+    }
+
+    /* ---------- Cards & sections ---------- */
+    .stats-grid {
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .stats-grid[style] {
+        justify-content: center;
+    }
+
+    .stat-card {
+        padding: 1.1rem;
+    }
+
+    .glass-container {
+        padding: 1.25rem !important;
+    }
+
+    .section-content h3 {
+        font-size: 1.15rem;
+    }
+
+    /* ---------- Preview & modals ---------- */
+    .preview-overlay {
+        padding: 0.75rem;
+    }
+
+    .preview-container {
+        width: 100%;
+        height: 92vh;
+        max-width: none;
+        border-radius: 12px;
+    }
+
+    .preview-header {
+        padding: 1rem;
+    }
+
+    .preview-body .doc-preview {
+        padding: 1.5rem 1rem;
+    }
+
+    .modal-content {
+        padding: 1.5rem;
+        width: calc(100% - 2rem);
+    }
+
+    /* ---------- Landing page ---------- */
+    .nav-container {
+        padding: 0 1rem;
+    }
+
+    .nav-toggle {
+        display: flex;
+    }
+
+    .nav-links-home {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.25rem;
+        background: rgba(15, 23, 42, 0.97);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 1.5rem 1.5rem;
+    }
+
+    .nav-links-home.open {
+        display: flex;
+    }
+
+    .nav-link {
+        display: block;
+        padding: 0.8rem 0.5rem;
+        font-size: 1.05rem;
+    }
+
+    .btn-login {
+        margin-top: 0.5rem;
+        text-align: center;
+    }
+
+    .navbar {
+        padding: 0.65rem 0;
+    }
+
+    .hero {
+        padding: 5.5rem 1.25rem 3rem;
+        min-height: auto;
+    }
+
+    .hero-title {
+        font-size: 2.1rem;
+    }
+
+    .hero-logo {
+        width: 92px;
+        height: 92px;
+    }
+
+    .hero-buttons .btn-hero-primary,
+    .hero-buttons .btn-hero-secondary {
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .stats-section,
+    .features-section,
+    .about-section {
+        padding: 3.5rem 1.25rem;
+    }
+
+    .footer {
+        padding: 2.5rem 1.25rem 1.5rem;
+    }
+}
+
+/* ============================================
+   SMALL PHONE — max-width 480px
+   ============================================ */
+@media (max-width: 480px) {
+
+    h1 {
+        font-size: 1.6rem;
+    }
+
+    /* Splash screen */
+    .splash-title {
+        font-size: 2rem;
+    }
+
+    .splash-subtitle {
+        font-size: 1rem;
+        padding: 0 1.5rem;
+    }
+
+    /* Sidebar drawer */
+    .sidebar {
+        width: 78vw;
+    }
+
+    .logo img {
+        height: 42px !important;
+    }
+
+    .nav-links a {
+        padding: 0.7rem 0.8rem;
+        font-size: 0.95rem;
+    }
+
+    /* Top bar & headings */
+    .top-bar h2 {
+        font-size: 1.35rem;
+    }
+
+    /* Tables */
+    table {
+        min-width: 560px;
+    }
+
+    th,
+    td {
+        padding: 0.6rem 0.65rem;
+        font-size: 0.88rem;
+    }
+
+    /* Note cards */
+    .notes-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .note-actions {
+        flex-wrap: wrap;
+    }
+
+    .note-actions .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 40px;
+    }
+
+    /* Stats */
+    .stat-card {
+        gap: 0.75rem;
+    }
+
+    .stat-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .stat-info .number {
+        font-size: 1.4rem;
+    }
+
+    /* Toast fits narrow screens */
+    .notification-toast {
+        min-width: 0;
+        width: calc(100vw - 2rem);
+        max-width: 340px;
+        padding: 1rem 1.1rem;
+    }
+
+    /* Auth pages */
+    .login-container {
+        padding: 1.5rem 1.25rem;
+        margin: 2rem auto;
+        width: calc(100% - 1.5rem);
+    }
+
+    .login-logo {
+        width: 80px;
+        height: 80px;
+        margin-bottom: 1rem;
+    }
+
+    .input-group-text {
+        font-size: 0.72rem;
+        padding: 0 0.5rem;
+    }
+
+    /* Buttons: comfortable touch targets */
+    .btn {
+        padding: 0.65rem 1.1rem;
+        min-height: 42px;
+    }
+
+    td .btn {
+        min-height: 36px;
+        padding: 0.45rem 0.55rem;
+    }
+
+    /* Landing */
+    .nav-logo {
+        width: 38px;
+        height: 38px;
+    }
+
+    .nav-title {
+        font-size: 1.15rem;
+    }
+
+    .hero-subtitle {
+        font-size: 1.05rem;
+    }
+
+    .hero-description {
+        font-size: 0.95rem;
+    }
+
+    .section-title {
+        font-size: 1.7rem;
+    }
+
+    .stat-number {
+        font-size: 2.4rem;
+    }
+
+    .about-text {
+        font-size: 1rem;
+    }
+
+    .modal-actions {
+        flex-direction: column;
+    }
+
+    .modal-actions .btn {
+        max-width: none;
+    }
+}
+
+/* Landscape phones: give tables a bit more breathing room */
+@media (max-width: 900px) and (orientation: landscape) {
+    .sidebar {
+        width: 230px;
+    }
+}

@@ -53,6 +53,18 @@ const Note = sequelize.define('Note', {
             notEmpty: true
         }
     },
+    // Course this note belongs to (drives targeted notifications:
+    // only students registered for this course are notified)
+    courseId: {
+        type: DataTypes.INTEGER,
+        allowNull: true, // nullable for backward compatibility with old notes
+        references: {
+            model: 'sys_courses',
+            key: 'id'
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL'
+    },
     uploadedBy: {
         type: DataTypes.INTEGER,
         allowNull: true, // Optional - for backward compatibility
@@ -114,6 +126,11 @@ const Note = sequelize.define('Note', {
             // Index on uploadedBy for user's notes
             name: 'idx_uploaded_by',
             fields: ['uploadedBy']
+        },
+        {
+            // Index on course for targeted notification fan-out
+            name: 'idx_note_course',
+            fields: ['courseId']
         }
     ],
 

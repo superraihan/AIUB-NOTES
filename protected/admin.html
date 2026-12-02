@@ -6,7 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard | NotesApp</title>
     <link rel="icon" type="image/png" href="/assets/aiub-logo.png">
-    <link rel="stylesheet" href="/style.css?v=20.0">
+    <link rel="stylesheet" href="/style.css?v=21.0">
+    <link rel="stylesheet" href="/responsive.css?v=1.0">
     <link rel="stylesheet" href="/loading.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
@@ -75,14 +76,21 @@
                 </li>
             </div>
         </nav>
+        <!-- Mobile sidebar backdrop -->
+        <div class="sidebar-backdrop"></div>
 
         <!-- Main Content -->
         <main class="main-content">
             <div class="top-bar">
-                <div>
-                    <h2 class="typing-text">Hello, <span class="fire-text" id="dashboard-username"
-                            data-text="Admin">Admin</span></h2>
-                    <p id="welcome-subtitle" class="text-muted fade-in-up">Welcome back to your dashboard</p>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button class="sidebar-toggle" aria-label="Toggle menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2 class="typing-text">Hello, <span class="fire-text" id="dashboard-username"
+                                data-text="Admin">Admin</span></h2>
+                        <p id="welcome-subtitle" class="text-muted fade-in-up">Welcome back to your dashboard</p>
+                    </div>
                 </div>
             </div>
 
@@ -162,26 +170,30 @@
                     </div>
 
                     <form id="upload-form">
-                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+                        <div class="form-group">
+                            <label>Course</label>
+                            <select name="courseId" id="course-select" required>
+                                <option value="">Loading courses...</option>
+                            </select>
+                            <small style="display:block; color: var(--text-muted); font-size: 0.8rem; margin-top: 0.4rem;">
+                                <i class="fa-solid fa-bell"></i> Students registered for this course will be notified about the new note.
+                            </small>
+                        </div>
+
+                        <div class="form-row">
                             <div class="form-group">
                                 <label>Note Title</label>
-                                <input type="text" name="title" placeholder="e.g. Calculus Lecture 1" required>
+                                <input type="text" name="title" placeholder="e.g. Python Lecture 5" required>
                             </div>
                             <div class="form-group">
-                                <label>Subject</label>
-                                <input type="text" name="subject" placeholder="e.g. Mathematics" required>
+                                <label>Topic (Chapter)</label>
+                                <input type="text" name="topic" placeholder="e.g. Decorators" required>
                             </div>
                         </div>
 
-                        <div style="display: flex; gap: 1.5rem;">
-                            <div class="form-group" style="flex: 1;">
-                                <label>Semester</label>
-                                <input type="text" name="semester" placeholder="e.g. Spring 2026" required>
-                            </div>
-                            <div class="form-group" style="flex: 1;">
-                                <label>Topic</label>
-                                <input type="text" name="topic" placeholder="e.g. Limits" required>
-                            </div>
+                        <div class="form-group">
+                            <label>Semester</label>
+                            <input type="text" name="semester" placeholder="e.g. Spring 2026" required>
                         </div>
 
                         <div class="form-group">
@@ -200,6 +212,55 @@
                                 Note</button>
                         </div>
                     </form>
+                </div>
+
+                <!-- Manage Courses -->
+                <div class="glass-container mb-2" style="margin-top: 1.5rem;">
+                    <h3>Manage Courses</h3>
+                    <form id="add-course-form" class="form-row" style="margin-top: 1rem;">
+                        <div class="form-group">
+                            <label>Course Code</label>
+                            <input type="text" name="code" placeholder="e.g. CSE0203">
+                        </div>
+                        <div class="form-group">
+                            <label>Course Name</label>
+                            <input type="text" name="name" placeholder="e.g. Python Programming" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description (optional)</label>
+                            <input type="text" name="description" placeholder="e.g. Python syntax, OOP, files">
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                <i class="fa-solid fa-plus"></i> Add Course
+                            </button>
+                        </div>
+                    </form>
+                    <p class="text-muted" style="font-size: 0.85rem; margin-top: 0.75rem;">
+                        New courses appear in the upload dropdown instantly. Students register for courses on their dashboard — they are notified only for notes in courses they registered for.
+                    </p>
+
+                    <!-- Existing Courses -->
+                    <h4 style="margin: 1.5rem 0 0.75rem; font-size: 1.05rem;">
+                        <i class="fa-solid fa-layer-group"></i> Existing Courses
+                    </h4>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Course Name</th>
+                                    <th>Description</th>
+                                    <th>Registered</th>
+                                    <th>Notes</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-course-list">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
             </div>
@@ -441,7 +502,7 @@
         onerror="this.src='https://cdn.jsdelivr.net/npm/docx-preview@0.1.15/dist/docx-preview.min.js'"></script>
 
     <script src="/utils.js"></script>
-    <script src="/app.js?v=24.0"></script>
+    <script src="/app.js?v=28.0"></script>
 </body>
 
 </html>

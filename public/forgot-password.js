@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const steps = [document.getElementById('step-1'), document.getElementById('step-2')];
     const errorMsg = document.getElementById('error-msg');
     const successMsg = document.getElementById('success-msg');
+    const devCodeBox = document.getElementById('dev-code-box');
+    const devCodeValue = document.getElementById('dev-code-value');
 
     let currentEmail = '';
 
@@ -55,6 +57,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Helper: Show dev fallback code (when SMTP is not configured)
+    function showDevCode(code) {
+        if (devCodeBox && devCodeValue) {
+            devCodeValue.textContent = code;
+            devCodeBox.classList.remove('hidden');
+        }
+    }
+
+    function hideDevCode() {
+        if (devCodeBox) devCodeBox.classList.add('hidden');
+    }
+
     // Step 1: Send Reset Code
     if (emailForm) {
         emailForm.addEventListener('submit', async (e) => {
@@ -76,6 +90,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (result.success) {
                     currentEmail = email;
+
+                    // Dev fallback: code shown in UI when email could not be sent
+                    if (result.devCode) {
+                        showDevCode(result.devCode);
+                    } else {
+                        hideDevCode();
+                    }
+
                     showStep(1); // Go to code verification
 
                     setTimeout(() => document.getElementById('code').focus(), 500);
@@ -118,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const result = await res.json();
 
                 if (result.success) {
+                    hideDevCode(); // code used successfully
                     successMsg.textContent = 'Password reset successfully! Redirecting to login...';
                     successMsg.classList.remove('hidden');
                     setTimeout(() => {

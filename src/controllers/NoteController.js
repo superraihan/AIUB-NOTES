@@ -2,6 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const Note = require('../models/Note');
 const User = require('../models/User');
+const Course = require('../models/Course');
+const Enrollment = require('../models/Enrollment');
+const Notification = require('../models/Notification');
 const { Op } = require('sequelize');
 
 // Helper to get upload path
@@ -79,19 +82,30 @@ const uploadNote = async (req, res) => {
     if (!req.file) {
         return res.status(400).json({ message: 'No file uploaded' });
     }
-    const { title, subject, semester, topic } = req.body;
+    const { title, subject, semester, topic, courseId } = req.body;
 
     // Basic validation
     if (!title) return res.status(400).json({ message: 'Title is required' });
 
     try {
+        // Resolve the course this note belongs to — it drives the
+        // targeted notifications (only registered students get notified)
+        let course = null;
+        if (courseId) {
+            course = await Course.findByPk(courseId);
+            if (!course) {
+                return res.status(404).json({ message: 'Selected course not found' });
+            }
+        }
+
         const newNote = await Note.create({
             title,
             filename: req.file.filename,
             original_name: req.file.originalname,
-            subject: subject || 'General',
+            subject: course ? course.name : (subject || 'General'),
             semester: semester || 'General',
             topic: topic || 'General',
+            courseId: course ? course.id : null,
             uploadedBy: req.session.userId, // Track who uploaded
             fileSize: req.file.size,
             mimeType: req.file.mimetype
@@ -100,15 +114,57 @@ const uploadNote = async (req, res) => {
         // Invalidate stats cache when new note added
         clearStatsCache();
 
-        // Emit real-time event
-        if (req.io) {
-            req.io.emit('new-note', {
-                title: title,
-                subject: subject || 'General'
+        // ---- Targeted notifications ----
+        // Notify ONLY the students registered for this course.
+        // Students with no registration (or not registered for this
+        // course) receive nothing at all.
+        let notifiedCount = 0;
+        if (course) {
+            const enrollments = await Enrollment.findAll({
+                where: { courseId: course.id },
+                attributes: ['userId']
             });
+            const recipientIds = enrollments.map(e => e.userId);
+
+            if (recipientIds.length > 0) {
+                // 1) Persist notifications (visible even when the student
+                //    is offline and on next login)
+                await Notification.bulkCreate(recipientIds.map(uid => ({
+                    userId: uid,
+                    noteId: newNote.id,
+                    courseId: course.id,
+                    title: `New note in ${course.name}`,
+                    message: `"${title}" (Topic: ${topic || 'General'}) was uploaded for your registered course ${course.name}.`
+                })));
+
+                // 2) Real-time push — emit strictly to the private room
+                //    of each registered student (user_<id>)
+                const payload = {
+                    noteId: newNote.id,
+                    courseId: course.id,
+                    courseName: course.name,
+                    title,
+                    topic: topic || 'General',
+                    createdAt: new Date().toISOString()
+                };
+                recipientIds.forEach(uid => {
+                    if (req.io) req.io.to(`user_${uid}`).emit('new-notification', payload);
+                });
+
+                notifiedCount = recipientIds.length;
+            }
         }
 
-        res.json({ success: true, message: 'Note uploaded successfully', note: newNote });
+        res.json({
+            success: true,
+            message: notifiedCount > 0
+                ? `Note uploaded successfully — ${notifiedCount} registered student(s) notified`
+                : (course
+                    ? 'Note uploaded successfully — no students are registered for this course yet'
+                    : 'Note uploaded successfully'),
+            note: newNote,
+            notified: notifiedCount
+        });
     } catch (err) {
         console.error('Upload Note Error:', err);
         res.status(500).json({ message: 'Error saving note', error: err.message });
@@ -117,12 +173,21 @@ const uploadNote = async (req, res) => {
 
 const updateNote = async (req, res) => {
     const noteId = req.params.id;
-    const { title, subject, semester, topic } = req.body;
-    const updates = { title, subject, semester, topic };
+    const { title, semester, topic, courseId } = req.body;
+    const updates = { title, semester, topic };
 
     try {
         const note = await Note.findByPk(noteId);
         if (!note) return res.status(404).json({ message: 'Note not found' });
+
+        // Handle course change (re-links the note; editing a note does
+        // NOT send notifications — only new uploads do)
+        if (courseId !== undefined && courseId !== '') {
+            const course = await Course.findByPk(courseId);
+            if (!course) return res.status(404).json({ message: 'Selected course not found' });
+            updates.courseId = course.id;
+            updates.subject = course.name;
+        }
 
         // Handle File Update
         if (req.file) {

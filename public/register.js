@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const steps = [document.getElementById('step-1'), document.getElementById('step-2'), document.getElementById('step-3')];
     const errorMsg = document.getElementById('error-msg');
     const successMsg = document.getElementById('success-msg');
+    const devCodeBox = document.getElementById('dev-code-box');
+    const devCodeValue = document.getElementById('dev-code-value');
 
     let currentEmail = '';
     let currentUsername = '';
@@ -30,6 +32,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function hideMessages() {
         if (errorMsg) errorMsg.classList.add('hidden');
         if (successMsg) successMsg.classList.add('hidden');
+    }
+
+    // Helper: Show dev fallback code (when SMTP is not configured)
+    function showDevCode(code) {
+        if (devCodeBox && devCodeValue) {
+            devCodeValue.textContent = code;
+            devCodeBox.classList.remove('hidden');
+        }
+    }
+
+    function hideDevCode() {
+        if (devCodeBox) devCodeBox.classList.add('hidden');
     }
 
     // Helper: Show Error
@@ -65,6 +79,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (result.success) {
                     currentEmail = data.email;
+
+                    // Dev fallback: code shown in UI when email could not be sent
+                    if (result.devCode) {
+                        showDevCode(result.devCode);
+                    } else {
+                        hideDevCode();
+                    }
+
                     showStep(1); // Go to verification
 
                     // Auto focus code input
@@ -104,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (result.success) {
                     currentUsername = result.username;
+                    hideDevCode(); // code used successfully
                     showStep(2); // Go to password setup
                 } else {
                     showError(result.message);

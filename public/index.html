@@ -8,7 +8,8 @@
     <link rel="icon" type="image/png" href="/assets/aiub-logo.png">
     <meta name="description"
         content="Access and manage academic notes for AIUB students. Organized by subject, semester, and topic.">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=21.0">
+    <link rel="stylesheet" href="responsive.css?v=1.0">
 </head>
 
 <body class="home-page">
@@ -19,11 +20,14 @@
                 <img src="assets/aiub-logo.png" alt="AIUB Logo" class="nav-logo">
                 <span class="nav-title">AIUB Notes</span>
             </div>
-            <div class="nav-links-home">
+            <div class="nav-links-home" id="nav-menu">
                 <a href="#features" class="nav-link">Features</a>
                 <a href="#about" class="nav-link">About</a>
                 <a href="login.html" class="btn-login">Login</a>
             </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
         </div>
     </nav>
 
@@ -201,13 +205,20 @@
                 &copy; 2026 AIUB Notes. All rights reserved.
             </p>
             <p class="footer-copyright" style="margin-top: 0.5rem; font-size: 0.85rem;">
-                Developed by <a href="https://raihannibir.top" target="_blank"
+                Developed by <a href="https://www.linkedin.com/in/raihan-nibir/" target="_blank" rel="noopener noreferrer"
                     style="color: var(--primary); text-decoration: none; font-weight: 500;">MD. RAIHAN KABIR NIBIR</a>
+                <a href="https://www.linkedin.com/in/raihan-nibir/" target="_blank" rel="noopener noreferrer"
+                    aria-label="LinkedIn Profile"
+                    style="color: var(--primary); text-decoration: none; display: inline-flex; align-items: center; vertical-align: middle; margin-left: 0.3rem;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.55C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.72C24 .77 23.2 0 22.22 0z"/>
+                    </svg>
+                </a>
             </p>
         </div>
     </footer>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=26.0"></script>
 </body>
 
 </html>

@@ -15,9 +15,12 @@ const login = async (req, res) => {
     try {
         const user = await User.findOne({ where: { username: username.trim() } });
 
-        if (user && await bcrypt.compare(password, user.password)) {
+        if (user && user.password && await bcrypt.compare(password, user.password)) {
             if (user.isBlocked) {
                 return res.status(403).json({ success: false, message: 'Access Denied: Account Blocked.' });
+            }
+            if (!user.isVerified) {
+                return res.status(403).json({ success: false, message: 'Please verify your email first. Check your inbox for the code.' });
             }
             // Set Session
             req.session.userId = user.id;
@@ -126,23 +129,24 @@ const initiateRegister = async (req, res) => {
     }
 
     try {
-        // Check availability (username OR email)
-        const existing = await User.findOne({
-            where: {
-                [Op.or]: [{ username }, { email }]
-            }
-        });
+        // Check availability separately so we can give a precise error
+        // and never overwrite a username that belongs to another account.
+        const existingByUsername = await User.findOne({ where: { username } });
+        const existingByEmail = await User.findOne({ where: { email } });
 
-        if (existing) {
-            if (existing.isVerified) {
-                return res.status(400).json({ success: false, message: 'User or Email already registered' });
-            }
-            // If unverified, we update the existing record (resend code)
+        if (existingByUsername && existingByUsername.isVerified) {
+            return res.status(400).json({ success: false, message: 'This username is already taken' });
+        }
+        if (existingByEmail && existingByEmail.isVerified) {
+            return res.status(400).json({ success: false, message: 'This email is already registered' });
+        }
+        // Same username AND email but on two different (unverified) records -> conflict
+        if (existingByUsername && existingByEmail && existingByUsername.id !== existingByEmail.id) {
+            return res.status(400).json({ success: false, message: 'Username or email is pending verification under another record. Try a different username.' });
         }
 
-
-
-        // ... inside initiateRegister
+        // The record we will create or refresh with the new code
+        const existing = existingByEmail || existingByUsername;
 
         // Generate 6 digit code
         const code = Math.floor(100000 + Math.random() * 900000).toString();
@@ -153,11 +157,9 @@ const initiateRegister = async (req, res) => {
         // ALWAYS Log code in development for easier testing
         console.log(`\n>>> 📧 SENT TO ${email}: ${code} <<<\n`);
 
-        if (!sent) {
-            console.log(`\n>>> ⚠️ EMAIL FAILED. (See above for code) <<<\n`);
-            // We proceed anyway so the user isn't stuck.
-            // In PROD, we would return an error, but for DEV/Student, this logic helps.
-        }
+        // DEV FALLBACK: when SMTP is not configured (or fails), surface the code
+        // in the response so registration stays usable. Never in production.
+        const devCode = (!sent && process.env.NODE_ENV !== 'production') ? code : undefined;
 
         if (existing) {
             // Update existing unverified user
@@ -179,7 +181,10 @@ const initiateRegister = async (req, res) => {
         }
 
         // Return success
-        res.json({ success: true, message: 'Verification code sent to your email' });
+        const message = sent
+            ? 'Verification code sent to your email'
+            : 'Email service is not configured yet. Use the code shown below to verify (dev mode).';
+        res.json({ success: true, message, ...(devCode && { devCode }) });
 
     } catch (err) {
         console.error('Init Register Error:', err);
@@ -263,13 +268,14 @@ const forgotPassword = async (req, res) => {
         // ALWAYS Log code in development
         console.log(`\n>>> 🔐 RESET CODE FOR ${email}: ${code} <<<\n`);
 
-        if (!sent) {
-            // In dev, log it
-            console.log(`\n>>> ⚠️ RESET EMAIL FAILED. (See above for code) <<<\n`);
-        }
+        // DEV FALLBACK: surface the reset code when SMTP is not configured
+        const devCode = (!sent && process.env.NODE_ENV !== 'production') ? code : undefined;
 
         // Return success
-        res.json({ success: true, message: 'Password reset code sent to your email' });
+        const message = sent
+            ? 'Password reset code sent to your email'
+            : 'Email service is not configured yet. Use the code shown below to reset (dev mode).';
+        res.json({ success: true, message, ...(devCode && { devCode }) });
     } catch (err) {
         console.error('Forgot Password Error:', err);
         res.status(500).json({ success: false, message: 'Server error' });

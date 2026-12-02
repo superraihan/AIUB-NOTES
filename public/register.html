@@ -6,7 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Registration | AIUB Notes</title>
     <link rel="icon" type="image/png" href="/assets/aiub-logo.png">
-    <link rel="stylesheet" href="style.css?v=20.0">
+    <link rel="stylesheet" href="style.css?v=21.0">
+    <link rel="stylesheet" href="responsive.css?v=1.0">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         .step-container {
@@ -141,6 +142,22 @@
         <div id="success-msg" class="success-msg hidden"
             style="margin-top: 1rem; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 0.8rem; border-radius: 6px; font-size: 0.9rem;">
         </div>
+        <!-- Dev Code Box: shown only when SMTP is not configured (dev mode) -->
+        <div id="dev-code-box" class="hidden"
+            style="margin-top: 1rem; text-align: center; background: rgba(245, 158, 11, 0.12); border: 1px dashed #f59e0b; padding: 0.8rem; border-radius: 6px; font-size: 0.85rem; color: #fbbf24;">
+            <div style="font-weight: 600; margin-bottom: 0.4rem;">
+                <i class="fa-solid fa-flask"></i> Dev Mode: Email not configured
+            </div>
+            <div>Your verification code:</div>
+            <div id="dev-code-value"
+                style="font-size: 1.6rem; font-weight: 800; letter-spacing: 6px; font-family: monospace; color: #f59e0b; margin-top: 0.3rem;">
+            </div>
+            <div style="margin-top: 0.6rem; font-size: 0.72rem; opacity: 0.85; line-height: 1.5;">
+                Emails cannot be sent yet because no SMTP account is set up in .env.<br>
+                Follow <b>EMAIL_SETUP.md</b> (2 min) to make codes arrive in your real mailbox.<br>
+                After setup + server restart, this box disappears automatically.
+            </div>
+        </div>
     </div>
 
     <!-- Background Animation -->
@@ -150,7 +167,7 @@
         <div class="globe globe-3"></div>
     </div>
 
-    <script src="register.js?v=5.0"></script>
+    <script src="register.js?v=6.0"></script>
 </body>
 
 </html>
