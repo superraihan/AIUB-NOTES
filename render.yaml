@@ -1,0 +1,29 @@
+# Render Blueprint — AIUB Notes
+# Deploy: Render Dashboard → New → Blueprint → pick this repo
+# DB: use a free external Postgres (Neon) — Render's own free Postgres expires after 30 days
+
+services:
+  - type: web
+    name: aiub-notes
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      # Paste your Neon connection string (ends with ?sslmode=require)
+      - key: DATABASE_URL
+        sync: false
+      # SMTP for verification emails (Gmail App Password — see EMAIL_SETUP.md)
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false

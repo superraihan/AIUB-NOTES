@@ -2,75 +2,106 @@ const { Sequelize } = require('sequelize');
 const path = require('path');
 require('dotenv').config();
 
-const DIALECT = process.env.DB_DIALECT || 'mysql';
+// Derive dialect: explicit DB_DIALECT wins, else infer from DATABASE_URL protocol
+// SECURITY: only accept real DB connection URLs — some hosts export unrelated
+// DATABASE_URL vars (e.g. "file:...") that must not hijack the app config.
+const APP_URL_PATTERN = /^(postgres(ql)?|mysql2?|sqlite):\/\//;
+const DB_URL = APP_URL_PATTERN.test(process.env.DATABASE_URL || '')
+    ? process.env.DATABASE_URL
+    : '';
+
+function dialectFromUrl(url) {
+    if (!url) return null;
+    if (url.startsWith('postgres')) return 'postgres';
+    if (url.startsWith('mysql')) return 'mysql';
+    if (url.startsWith('sqlite')) return 'sqlite';
+    return null;
+}
+
+const DIALECT = process.env.DB_DIALECT
+    || dialectFromUrl(DB_URL)
+    || 'mysql';
 const IS_SQLITE = DIALECT === 'sqlite';
+const IS_URL_MODE = Boolean(DB_URL);
 
-// Use environment variables for database configuration
-const sequelize = new Sequelize(
-    process.env.DB_NAME || 'online_notes_system',
-    process.env.DB_USER || 'root',
-    process.env.DB_PASSWORD || 'admin123',
-    {
-        host: process.env.DB_HOST || 'localhost',
-        port: parseInt(process.env.DB_PORT) || 3306,
-        dialect: DIALECT,
-        // SQLite: file location for persistence (falls back to temp file)
-        storage: IS_SQLITE
-            ? (process.env.DB_STORAGE || path.join(__dirname, '../../data/aiub-notes.db'))
-            : undefined,
-        logging: process.env.NODE_ENV === 'development' ? console.log : false,
+// Shared Sequelize options
+const baseOptions = {
+    dialect: DIALECT,
+    logging: process.env.NODE_ENV === 'development' ? console.log : false,
 
-        // Optimized connection pool for better concurrency
-        pool: {
-            max: parseInt(process.env.DB_POOL_MAX) || 20, // Increased from 5 to 20
-            min: parseInt(process.env.DB_POOL_MIN) || 2,  // Keep 2 connections alive
-            acquire: 30000, // 30 seconds - time to acquire connection
-            idle: 10000,    // 10 seconds - time before releasing idle connection
-            evict: 1000     // Check for idle connections every second
-        },
+    // Optimized connection pool for better concurrency
+    pool: {
+        max: parseInt(process.env.DB_POOL_MAX) || (IS_URL_MODE ? 5 : 20),
+        min: parseInt(process.env.DB_POOL_MIN) || (IS_URL_MODE ? 0 : 2),
+        acquire: 30000,
+        idle: 10000,
+        evict: 1000
+    },
 
-        // Additional optimizations
-        define: {
-            charset: 'utf8mb4',
-            collate: 'utf8mb4_unicode_ci',
-            timestamps: true // Enable timestamps by default
-        },
+    define: {
+        charset: 'utf8mb4',
+        collate: 'utf8mb4_unicode_ci',
+        timestamps: true
+    },
 
-        // Connection retry logic
-        retry: {
-            max: 3, // Retry failed connections up to 3 times
-            match: [
-                /ETIMEDOUT/,
-                /EHOSTUNREACH/,
-                /ECONNRESET/,
-                /ECONNREFUSED/,
-                /ETIMEDOUT/,
-                /ESOCKETTIMEDOUT/,
-                /EHOSTUNREACH/,
-                /EPIPE/,
-                /EAI_AGAIN/,
-                /SequelizeConnectionError/,
-                /SequelizeConnectionRefusedError/,
-                /SequelizeHostNotFoundError/,
-                /SequelizeHostNotReachableError/,
-                /SequelizeInvalidConnectionError/,
-                /SequelizeConnectionTimedOutError/
-            ]
-        },
+    retry: {
+        max: 3,
+        match: [
+            /ETIMEDOUT/,
+            /EHOSTUNREACH/,
+            /ECONNRESET/,
+            /ECONNREFUSED/,
+            /ESOCKETTIMEDOUT/,
+            /EPIPE/,
+            /EAI_AGAIN/,
+            /SequelizeConnectionError/,
+            /SequelizeConnectionRefusedError/,
+            /SequelizeHostNotFoundError/,
+            /SequelizeHostNotReachableError/,
+            /SequelizeInvalidConnectionError/,
+            /SequelizeConnectionTimedOutError/
+        ]
+    },
 
-        // Query optimization
-        benchmark: process.env.NODE_ENV === 'development', // Log query execution time
-        dialectOptions: IS_SQLITE ? {} : {
-            ssl: (process.env.DB_SSL === 'true' || process.env.NODE_ENV === 'production')
-                ? {
-                    minVersion: 'TLSv1.2',
-                    rejectUnauthorized: true
+    benchmark: process.env.NODE_ENV === 'development'
+};
+
+// Single-URL mode: Neon, Supabase, Render Postgres, Heroku, Railway, etc.
+const sequelize = IS_URL_MODE
+    ? new Sequelize(DB_URL, {
+        ...baseOptions,
+        dialectOptions: (DIALECT !== 'sqlite' && process.env.DB_SSL !== 'false')
+            ? {
+                ssl: {
+                    require: true,
+                    rejectUnauthorized: process.env.DB_SSL_STRICT === 'true'
                 }
-                : false,
-            connectTimeout: 90000, // 90 seconds connection timeout
-            timezone: '+06:00' // Bangladesh timezone
+            }
+            : {}
+    })
+    : new Sequelize(
+        process.env.DB_NAME || 'online_notes_system',
+        process.env.DB_USER || 'root',
+        process.env.DB_PASSWORD || 'admin123',
+        {
+            ...baseOptions,
+            host: process.env.DB_HOST || 'localhost',
+            port: parseInt(process.env.DB_PORT) || 3306,
+            // SQLite: file location for persistence (falls back to temp file)
+            storage: IS_SQLITE
+                ? (process.env.DB_STORAGE || path.join(__dirname, '../../data/aiub-notes.db'))
+                : undefined,
+            dialectOptions: IS_SQLITE ? {} : {
+                ssl: (process.env.DB_SSL === 'true' || process.env.NODE_ENV === 'production')
+                    ? {
+                        minVersion: 'TLSv1.2',
+                        rejectUnauthorized: true
+                    }
+                    : false,
+                connectTimeout: 90000,
+                timezone: '+06:00' // Bangladesh timezone
+            }
         }
-    }
-);
+    );
 
 module.exports = sequelize;
