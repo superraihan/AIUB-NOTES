@@ -34,7 +34,7 @@ function ensureConfig() {
 }
 
 /** Upload a memory buffer as a raw file. Returns { public_id, secure_url, bytes } */
-function uploadBuffer(buffer, originalName, mimeType) {
+function uploadBuffer(buffer, originalName) {
     ensureConfig();
     const ext = (originalName.match(/\.[A-Za-z0-9]+$/) || [''])[0];
     const uniqueName = `aiub-notes/${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
@@ -54,7 +54,12 @@ function uploadBuffer(buffer, originalName, mimeType) {
                 else resolve({ public_id: result.public_id, secure_url: result.secure_url, bytes: result.bytes });
             }
         );
-        stream.end(buffer, mimeType ? { contentType: mimeType } : undefined);
+        // NOTE: stream.end(buffer) only — the 2nd arg of stream.end() is an
+        // encoding string, so an options object there throws
+        // "Unknown encoding". Cloudinary infers everything else from the
+        // upload options above.
+        stream.write(buffer);
+        stream.end();
     });
 }
 

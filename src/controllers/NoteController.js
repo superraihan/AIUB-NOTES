@@ -16,15 +16,32 @@ const isCloudStorage = upload.isCloudStorage;
 /** Store an uploaded file: Cloudinary when configured, local disk otherwise. */
 async function storeFile(req) {
     if (isCloudStorage) {
-        const { uploadBuffer } = require('../utils/cloudStorage');
-        const result = await uploadBuffer(req.file.buffer, req.file.originalname, req.file.mimetype);
-        return {
-            filename: result.public_id,
-            fileUrl: result.secure_url,
-            size: result.bytes || req.file.buffer.length
-        };
+        try {
+            const { uploadBuffer } = require('../utils/cloudStorage');
+            const result = await uploadBuffer(req.file.buffer, req.file.originalname);
+            return {
+                filename: result.public_id,
+                fileUrl: result.secure_url,
+                size: result.bytes || req.file.buffer.length
+            };
+        } catch (err) {
+            // Cloud unreachable or credentials/cloud-name misconfigured —
+            // keep the note by writing the in-memory buffer to local disk
+            // instead of failing the whole upload.
+            console.error('Cloudinary upload failed, saving to local disk instead:', err.message);
+        }
     }
-    return { filename: req.file.filename, fileUrl: null, size: req.file.size };
+
+    // Local disk storage (normal mode, and the fallback path above)
+    if (!req.file.filename) {
+        // memory-storage mode: the file lives in RAM — persist it ourselves
+        const uploadDir = path.join(__dirname, '../../uploads');
+        if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+        const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(req.file.originalname)}`;
+        fs.writeFileSync(path.join(uploadDir, filename), req.file.buffer);
+        req.file.filename = filename;
+    }
+    return { filename: req.file.filename, fileUrl: null, size: req.file.size || req.file.buffer.length };
 }
 
 /** Remove the physical file of a note (cloud or disk). Never throws. */

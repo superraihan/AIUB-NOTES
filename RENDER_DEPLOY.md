@@ -105,8 +105,15 @@ Fix: store files in **Cloudinary** (free plan, no expiry on files). The app
 auto-detects it — no code changes needed:
 
 1. Sign up at <https://cloudinary.com> (free).
-2. Dashboard → **Go to API Keys** → copy the **CLOUDINARY_URL**
-   (format: `cloudinary://<api_key>:<api_secret>@<cloud_name>`).
+2. Open <https://console.cloudinary.com> → **Dashboard**. The home page
+   shows three values under your product environment:
+   - **Cloud name** — a short ID like `dxxxxxxxxx` (this is the one people
+     miss: `cloudinary.com` itself is just the website, NOT your cloud name)
+   - **API Key** — a 15-digit number
+   - **API Secret** — click the eye to reveal
+   Build your URL by combining them:
+   `cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>`
+   Example: `cloudinary://864367487571712:d3UT...@dxkms3b2t`
 3. In Render → your service → **Environment** → add:
    - `CLOUDINARY_URL` = the value you copied
 4. Save → Render redeploys. From now on:
@@ -118,10 +125,16 @@ auto-detects it — no code changes needed:
 Without `CLOUDINARY_URL` the app simply uses local `uploads/` (development
 mode) — both modes can coexist across environments.
 
+**Safety net:** if the cloud upload ever fails (wrong cloud name, expired
+secret, temporary Cloudinary outage), the app logs
+`Cloudinary upload failed, saving to local disk instead` and stores the file
+locally so the note is never lost. Check the Render logs for that line — it
+means `CLOUDINARY_URL` needs fixing.
+
 ---
 
 ## 8. Later upgrades (when the project grows)
 
 - **$7/mo** Starter instance: no sleep, always-on.
 - **$1/mo** 1 GB disk: uploads survive restarts.
-- Or keep it free and move uploads to **Cloudinary** (free tier) — ask me and I'll wire it.
+- Or keep it free and move uploads to **Cloudinary** (free tier) — see section 7.1.
