@@ -17,6 +17,11 @@ const logger = require('./src/config/logger');
 const { isEmailConfigured } = require('./src/services/emailService');
 
 const app = express();
+// Render (and other hosts) terminate TLS at their edge and forward the
+// request over plain HTTP. Trust the proxy's X-Forwarded-Proto so
+// req.secure is true — otherwise express-session refuses to set the
+// Secure session cookie and LOGIN BREAKS in production.
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new Server(server);
 

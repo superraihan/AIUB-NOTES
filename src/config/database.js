@@ -32,10 +32,13 @@ const baseOptions = {
     // Optimized connection pool for better concurrency
     pool: {
         max: parseInt(process.env.DB_POOL_MAX) || (IS_URL_MODE ? 5 : 20),
-        min: parseInt(process.env.DB_POOL_MIN) || (IS_URL_MODE ? 0 : 2),
+        // Keep one warm connection: every new TLS+auth handshake to a
+        // remote Postgres (Neon/Render/Supabase) costs 0.3-3 s, so
+        // churning connections per query makes the whole app crawl.
+        min: parseInt(process.env.DB_POOL_MIN) || (IS_URL_MODE ? 1 : 2),
         acquire: 30000,
-        idle: 10000,
-        evict: 1000
+        idle: 30000,
+        evict: parseInt(process.env.DB_POOL_EVICT) || 30000
     },
 
     define: {
