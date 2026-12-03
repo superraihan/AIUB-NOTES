@@ -96,6 +96,7 @@ The service will no longer sleep, so visitors never see the cold start.
 | Start fails: `ECONNREFUSED` / auth error | `DATABASE_URL` missing or mistyped. Check Render → Events/Logs. |
 | Verification email never arrives | `EMAIL_*` vars missing, or Gmail blocks the login → use an App Password, not your normal password. |
 | 502 after long idle | That's the cold start; the next request wakes it (or use UptimeRobot). |
+| Preview/download returns 502 `File source unavailable` | Cloudinary blocks PDF & ZIP delivery on new accounts. Settings → Security → allow "PDF and ZIP files delivery" → Save. |
 | Uploaded note disappears later | You skipped Cloudinary — see section 1.1. |
 
 ### 7.1 Persistent uploads with Cloudinary (free, 25 GB) — recommended
@@ -114,9 +115,13 @@ auto-detects it — no code changes needed:
    Build your URL by combining them:
    `cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>`
    Example: `cloudinary://864367487571712:d3UT...@dxkms3b2t`
-3. In Render → your service → **Environment** → add:
+3. **Enable PDF & ZIP delivery** (one-time, required): Cloudinary blocks PDF
+   delivery on NEW accounts by default, so PDF previews would fail with
+   `401 deny or ACL failure`. Go to **Settings (gear icon) → Security →
+   "PDF and ZIP files delivery" → Allow delivery of PDF and ZIP files → Save**.
+4. In Render → your service → **Environment** → add:
    - `CLOUDINARY_URL` = the value you copied
-4. Save → Render redeploys. From now on:
+5. Save → Render redeploys. From now on:
    - Uploads go to Cloudinary (in-memory handling, no disk writes)
    - Notes survive every restart/redeploy
    - Preview and downloads stream through your server at
