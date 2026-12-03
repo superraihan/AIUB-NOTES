@@ -12,6 +12,7 @@ const compression = require('compression');
 const apiRoutes = require('./src/routes/api');
 const sequelize = require('./src/config/database');
 const models = require('./src/models');
+const { Sequelize } = require('sequelize');
 const logger = require('./src/config/logger');
 const { isEmailConfigured } = require('./src/services/emailService');
 
@@ -180,6 +181,17 @@ async function startServer() {
         // Sync all models with database (creates tables if they don't exist)
         await sequelize.sync({ alter: false });
         console.log('✅ Database tables synchronized.');
+
+        // ---- Lightweight idempotent migrations (safe on sqlite/mysql/postgres) ----
+        const queryInterface = sequelize.getQueryInterface();
+        const noteCols = await queryInterface.describeTable('sys_notes');
+        if (!noteCols.fileUrl) {
+            await queryInterface.addColumn('sys_notes', 'fileUrl', {
+                type: Sequelize.STRING(600),
+                allowNull: true
+            });
+            console.log('✅ Migration: added sys_notes.fileUrl (cloud storage URL)');
+        }
 
         // Start the server (Using server.listen instead of app.listen)
         server.listen(PORT, () => {

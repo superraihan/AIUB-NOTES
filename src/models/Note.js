@@ -85,6 +85,10 @@ const Note = sequelize.define('Note', {
     mimeType: {
         type: DataTypes.STRING(100), // MIME type of file
         allowNull: true
+    },
+    fileUrl: {
+        type: DataTypes.STRING(600), // Cloud delivery URL (Cloudinary) — null when stored on local disk
+        allowNull: true
     }
 }, {
     tableName: 'sys_notes',

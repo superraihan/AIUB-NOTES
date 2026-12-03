@@ -218,7 +218,7 @@ const renderNotes = (notes, isAdmin) => {
             </div>
             
             <div class="note-actions">
-                <a href="/uploads/${note.filename}" download="${note.original_name}" class="btn btn-sm btn-primary" style="text-decoration:none;">
+                <a href="/api/notes/file/${note.id}?download=1" class="btn btn-sm btn-primary" style="text-decoration:none;">
                     <i class="fa-solid fa-download"></i>
                 </a>
                 ${isAdmin ? `
@@ -259,10 +259,10 @@ const renderManageNotesTable = (notes, isAdmin = true) => {
             <td style="color:var(--text-muted); font-size:0.9rem;">${formatDate(note.uploaded_at)}</td>
             <td>
                 <div style="display:flex; gap:0.5rem;">
-                    <button onclick="showPreview('${note.filename}', '${note.title}')" class="btn btn-sm btn-primary" title="Preview">
+                    <button onclick="showPreview(${note.id}, '${note.filename}', '${note.title}')" class="btn btn-sm btn-primary" title="Preview">
                         <i class="fa-solid fa-eye"></i> Preview
                     </button>
-                    <a href="/uploads/${note.filename}" download="${note.original_name}" class="btn btn-sm btn-primary" title="Download">
+                    <a href="/api/notes/file/${note.id}?download=1" class="btn btn-sm btn-primary" title="Download">
                         <i class="fa-solid fa-download"></i> Download
                     </a>
                     ${isAdmin ? `
@@ -303,10 +303,10 @@ const renderManageNotesTable = (notes, isAdmin = true) => {
                 ${formatDate(note.uploaded_at)}
             </div>
              <div class="note-actions">
-                <button onclick="showPreview('${note.filename}', '${note.title}')" class="btn btn-sm btn-primary">
+                <button onclick="showPreview(${note.id}, '${note.filename}', '${note.title}')" class="btn btn-sm btn-primary">
                     <i class="fa-solid fa-eye"></i> Preview
                 </button>
-                <a href="/uploads/${note.filename}" download="${note.original_name}" class="btn btn-sm btn-primary" style="text-decoration: none;">
+                <a href="/api/notes/file/${note.id}?download=1" class="btn btn-sm btn-primary" style="text-decoration: none;">
                     <i class="fa-solid fa-download"></i> Download
                 </a>
             </div>
@@ -325,13 +325,13 @@ const previewOverlay = document.getElementById('preview-overlay');
 const previewTitle = document.getElementById('preview-title');
 const previewBody = document.getElementById('preview-body');
 
-window.showPreview = async (filename, title) => {
-    console.log('Show Preview:', filename, title);
+window.showPreview = async (id, filename, title) => {
+    console.log('Show Preview:', id, filename, title);
     if (!previewOverlay) return;
 
     previewTitle.textContent = title;
     const ext = filename.split('.').pop().toLowerCase();
-    const filePath = `/uploads/${filename}`;
+    const filePath = `/api/notes/file/${id}`;
 
     // Clear previous content
     previewBody.innerHTML = '';

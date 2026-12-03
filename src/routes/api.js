@@ -67,6 +67,8 @@ router.get('/notes', requireLogin, NoteController.getNotes);
 router.post('/notes', requireAdmin, upload.single('file'), NoteController.uploadNote);
 router.put('/notes/:id', requireAdmin, upload.single('file'), NoteController.updateNote);
 router.delete('/notes/:id', requireAdmin, NoteController.deleteNote);
+// Stream a note's file (works for both local disk and Cloudinary storage)
+router.get('/notes/file/:id', requireLogin, NoteController.streamNoteFile);
 
 // --- Course Registration Routes ---
 router.get('/courses', requireLogin, CourseController.getCourses);

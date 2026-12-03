@@ -6,9 +6,43 @@ const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
 const Notification = require('../models/Notification');
 const { Op } = require('sequelize');
+const upload = require('../utils/multerConfig');
+const fetch = require('node-fetch');
 
 // Helper to get upload path
 const getUploadPath = (filename) => path.join(__dirname, '../../uploads', filename);
+const isCloudStorage = upload.isCloudStorage;
+
+/** Store an uploaded file: Cloudinary when configured, local disk otherwise. */
+async function storeFile(req) {
+    if (isCloudStorage) {
+        const { uploadBuffer } = require('../utils/cloudStorage');
+        const result = await uploadBuffer(req.file.buffer, req.file.originalname, req.file.mimetype);
+        return {
+            filename: result.public_id,
+            fileUrl: result.secure_url,
+            size: result.bytes || req.file.buffer.length
+        };
+    }
+    return { filename: req.file.filename, fileUrl: null, size: req.file.size };
+}
+
+/** Remove the physical file of a note (cloud or disk). Never throws. */
+async function removeFile(note) {
+    try {
+        if (note.fileUrl) {
+            const { deleteCloudFile } = require('../utils/cloudStorage');
+            await deleteCloudFile(note.filename);
+        } else {
+            const filePath = getUploadPath(note.filename);
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+        }
+    } catch (err) {
+        console.error('File Delete Error:', err.message);
+    }
+}
 
 // Simple in-memory cache for stats (5 minute TTL)
 let statsCache = null;
@@ -47,7 +81,7 @@ const getNotes = async (req, res) => {
         // Execute optimized query with pagination and filtering
         const { count, rows: notes } = await Note.findAndCountAll({
             where: whereClause,
-            attributes: ['id', 'title', 'filename', 'original_name', 'subject', 'semester', 'topic', 'fileSize', 'mimeType', 'createdAt'], // Select only needed attributes
+            attributes: ['id', 'title', 'filename', 'original_name', 'subject', 'semester', 'topic', 'fileSize', 'mimeType', 'fileUrl', 'createdAt'], // Select only needed attributes
             include: [
                 {
                     model: User,
@@ -98,16 +132,19 @@ const uploadNote = async (req, res) => {
             }
         }
 
+        const stored = await storeFile(req);
+
         const newNote = await Note.create({
             title,
-            filename: req.file.filename,
+            filename: stored.filename,
+            fileUrl: stored.fileUrl,
             original_name: req.file.originalname,
             subject: course ? course.name : (subject || 'General'),
             semester: semester || 'General',
             topic: topic || 'General',
             courseId: course ? course.id : null,
             uploadedBy: req.session.userId, // Track who uploaded
-            fileSize: req.file.size,
+            fileSize: stored.size,
             mimeType: req.file.mimetype
         });
 
@@ -191,13 +228,12 @@ const updateNote = async (req, res) => {
 
         // Handle File Update
         if (req.file) {
-            const oldPath = getUploadPath(note.filename);
-            if (fs.existsSync(oldPath)) {
-                try { fs.unlinkSync(oldPath); } catch (e) { console.error('File delete error:', e); }
-            }
-            updates.filename = req.file.filename;
+            await removeFile(note); // delete old copy (cloud or disk)
+            const stored = await storeFile(req);
+            updates.filename = stored.filename;
+            updates.fileUrl = stored.fileUrl;
             updates.original_name = req.file.originalname;
-            updates.fileSize = req.file.size;
+            updates.fileSize = stored.size;
             updates.mimeType = req.file.mimetype;
         }
 
@@ -219,10 +255,7 @@ const deleteNote = async (req, res) => {
     try {
         const note = await Note.findByPk(noteId);
         if (note) {
-            const filePath = getUploadPath(note.filename);
-            if (fs.existsSync(filePath)) {
-                try { fs.unlinkSync(filePath); } catch (err) { console.error('File Delete Error:', err); }
-            }
+            await removeFile(note);
             await note.destroy();
 
             // Invalidate stats cache
@@ -265,4 +298,47 @@ const getStats = async (req, res) => {
     }
 };
 
-module.exports = { getNotes, uploadNote, updateNote, deleteNote, getStats, clearStatsCache };
+/**
+ * Stream a note's file through the server — works identically for local
+ * disk storage and Cloudinary. Preview: inline; add ?download=1 for
+ * attachment disposition with the original filename.
+ */
+const streamNoteFile = async (req, res) => {
+    try {
+        const note = await Note.findByPk(req.params.id, {
+            attributes: ['id', 'filename', 'original_name', 'fileUrl', 'mimeType']
+        });
+        if (!note) return res.status(404).json({ message: 'Note not found' });
+
+        const disposition = `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="${(note.original_name || 'note').replace(/"/g, '')}"`;
+
+        // Cloud-stored file: stream from the delivery URL
+        if (note.fileUrl) {
+            const upstream = await fetch(note.fileUrl);
+            if (!upstream.ok) {
+                return res.status(502).json({ message: 'File source unavailable' });
+            }
+            res.setHeader('Content-Type', note.mimeType || 'application/octet-stream');
+            res.setHeader('Content-Disposition', disposition);
+            if (upstream.headers.get('content-length')) {
+                res.setHeader('Content-Length', upstream.headers.get('content-length'));
+            }
+            upstream.body.pipe(res);
+            return;
+        }
+
+        // Local disk file
+        const filePath = getUploadPath(note.filename);
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).json({ message: 'File not found on the server' });
+        }
+        res.setHeader('Content-Type', note.mimeType || 'application/octet-stream');
+        res.setHeader('Content-Disposition', disposition);
+        res.sendFile(filePath);
+    } catch (err) {
+        console.error('Stream Note File Error:', err);
+        res.status(500).json({ message: 'Error streaming file', error: err.message });
+    }
+};
+
+module.exports = { getNotes, uploadNote, updateNote, deleteNote, streamNoteFile, getStats, clearStatsCache };

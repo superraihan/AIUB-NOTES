@@ -96,7 +96,27 @@ The service will no longer sleep, so visitors never see the cold start.
 | Start fails: `ECONNREFUSED` / auth error | `DATABASE_URL` missing or mistyped. Check Render → Events/Logs. |
 | Verification email never arrives | `EMAIL_*` vars missing, or Gmail blocks the login → use an App Password, not your normal password. |
 | 502 after long idle | That's the cold start; the next request wakes it (or use UptimeRobot). |
-| Uploaded note disappears later | Free tier has no persistent disk — expected (see section 1). |
+| Uploaded note disappears later | You skipped Cloudinary — see section 1.1. |
+
+### 7.1 Persistent uploads with Cloudinary (free, 25 GB) — recommended
+
+The free Render plan wipes the disk on every restart, so uploaded notes vanish.
+Fix: store files in **Cloudinary** (free plan, no expiry on files). The app
+auto-detects it — no code changes needed:
+
+1. Sign up at <https://cloudinary.com> (free).
+2. Dashboard → **Go to API Keys** → copy the **CLOUDINARY_URL**
+   (format: `cloudinary://<api_key>:<api_secret>@<cloud_name>`).
+3. In Render → your service → **Environment** → add:
+   - `CLOUDINARY_URL` = the value you copied
+4. Save → Render redeploys. From now on:
+   - Uploads go to Cloudinary (in-memory handling, no disk writes)
+   - Notes survive every restart/redeploy
+   - Preview and downloads stream through your server at
+     `/api/notes/file/<id>` — same UX as before, works for PDF & DOCX
+
+Without `CLOUDINARY_URL` the app simply uses local `uploads/` (development
+mode) — both modes can coexist across environments.
 
 ---
 
