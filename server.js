@@ -193,6 +193,44 @@ async function startServer() {
             console.log('✅ Migration: added sys_notes.fileUrl (cloud storage URL)');
         }
 
+        // ---- First-boot seed: on a fresh database (e.g. the very first
+        // deploy to Render/Neon) create the default accounts and demo
+        // courses so the app is usable immediately. Every later boot
+        // (restarts, redeploys) skips this because users already exist.
+        const userCount = await models.User.count();
+        if (userCount === 0) {
+            const bcrypt = require('bcryptjs');
+            const { User, Course } = models;
+            await User.create({
+                username: 'admin',
+                email: 'admin@aiub.edu',
+                university: 'AIUB',
+                password: await bcrypt.hash('admin123', 10),
+                role: 'admin',
+                isVerified: true,
+                isBlocked: false,
+            });
+            await User.create({
+                username: 'student',
+                email: 'student@aiub.edu',
+                university: 'AIUB',
+                password: await bcrypt.hash('student123', 10),
+                role: 'student',
+                isVerified: true,
+                isBlocked: false,
+            });
+            const courses = [
+                { code: 'CSE1203', name: 'Data Structures' },
+                { code: 'CSE2201', name: 'Object Oriented Programming' },
+                { code: 'MAT1101', name: 'Differential Calculus' },
+            ];
+            for (const c of courses) {
+                await Course.findOrCreate({ where: { code: c.code }, defaults: c });
+            }
+            console.log('🌱 First-boot seed: default accounts + demo courses created');
+            console.log('   -> admin/admin123, student/student123 — CHANGE THE ADMIN PASSWORD after first login!');
+        }
+
         // Start the server (Using server.listen instead of app.listen)
         server.listen(PORT, () => {
             console.log(`✅ Server running at http://localhost:${PORT}`);
