@@ -81,9 +81,15 @@ const User = sequelize.define('User', {
     // Model hooks
     hooks: {
         beforeFind(options) {
-            // Log queries in development
+            // Log queries in development (safe stringify — options contain circular refs)
             if (process.env.NODE_ENV === 'development') {
-                console.log('User Query:', JSON.stringify(options, null, 2));
+                try {
+                    console.log('User Query:', JSON.stringify({
+                        where: options.where || null,
+                        attributes: options.attributes || null,
+                        limit: options.limit || null
+                    }));
+                } catch (e) { /* never break queries on logging */ }
             }
         }
     }

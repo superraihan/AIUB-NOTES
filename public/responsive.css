@@ -99,6 +99,15 @@
     .admin-layout {
         display: block;
         position: relative;
+        /* Allow natural page scroll on mobile (desktop locks it to 100vh) */
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+        overflow-x: hidden;
+    }
+
+    .main-content {
+        overflow: visible;
     }
 
     .sidebar {
@@ -158,6 +167,7 @@
     .main-content {
         padding: 1.25rem 1rem 2rem;
         width: 100%;
+        overflow: visible;
     }
 
     .top-bar {
