@@ -231,7 +231,7 @@ const renderNotes = (notes, isAdmin) => {
                 ` : ''}
             </div>
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
-                ${formatDate(note.uploaded_at)}
+                ${formatDate(note.uploaded_at || note.createdAt)}
             </div>
         </div>
     `).join('');
@@ -249,16 +249,16 @@ const renderManageNotesTable = (notes, isAdmin = true) => {
 
     list.innerHTML = notes.map(note => `
         <tr>
-            <td class="note-title-cell" 
+            <td class="note-title-cell" data-label="Title"
                 style="font-weight:500; color:var(--text-main);">
                 ${note.title}
             </td>
-            <td><span class="badge">${note.subject}</span></td>
-            <td><span class="badge">${note.semester}</span></td>
-            <td><span class="badge">${note.topic}</span></td>
-            <td style="color:var(--text-muted); font-size:0.9rem;">${formatDate(note.uploaded_at)}</td>
-            <td>
-                <div style="display:flex; gap:0.5rem;">
+            <td data-label="Subject"><span class="badge">${note.subject}</span></td>
+            <td data-label="Semester"><span class="badge">${note.semester}</span></td>
+            <td data-label="Topic"><span class="badge">${note.topic}</span></td>
+            <td data-label="Uploaded" style="color:var(--text-muted); font-size:0.9rem;">${formatDate(note.uploaded_at || note.createdAt)}</td>
+            <td data-label="Actions">
+                <div class="row-actions" style="display:flex; gap:0.5rem;">
                     <button onclick="showPreview(${note.id}, '${note.filename}', '${note.title}')" class="btn btn-sm btn-primary" title="Preview">
                         <i class="fa-solid fa-eye"></i> Preview
                     </button>
@@ -279,7 +279,7 @@ const renderManageNotesTable = (notes, isAdmin = true) => {
     `).join('');
 
     if (notes.length === 0) {
-        list.innerHTML = '<tr><td colspan="6" class="text-center">No notes found.</td></tr>';
+        list.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No notes found.</td></tr>';
     }
 
     // Update count
@@ -300,7 +300,7 @@ const renderManageNotesTable = (notes, isAdmin = true) => {
                 </div>
             </div>
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">
-                ${formatDate(note.uploaded_at)}
+                ${formatDate(note.uploaded_at || note.createdAt)}
             </div>
              <div class="note-actions">
                 <button onclick="showPreview(${note.id}, '${note.filename}', '${note.title}')" class="btn btn-sm btn-primary">
@@ -707,7 +707,7 @@ async function loadStudents() {
 
         studentListContainer.innerHTML = students.map(s => `
             <tr style="border-bottom: 1px solid var(--border);">
-                <td>
+                <td data-label="User">
                     <div style="display:flex; align-items:center; gap:1rem;">
                         <div style="width:36px; height:36px; background:linear-gradient(135deg, var(--primary), #a855f7); border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-weight:600;">
                             ${s.username.charAt(0).toUpperCase()}
@@ -715,25 +715,27 @@ async function loadStudents() {
                         <span style="font-weight:500; color:var(--text-main);">${s.username}</span>
                     </div>
                 </td>
-                <td>
+                <td data-label="Role">
                     <span class="badge ${s.role === 'admin' ? 'badge-primary' : 'badge-secondary'}">
                         ${(s.role || 'student').toUpperCase()}
                     </span>
                 </td>
-                <td>
+                <td data-label="Status">
                     <div class="status-indicator ${s.isBlocked ? 'offline' : 'online'}">
                         <div class="dot"></div>
                         <span>${s.isBlocked ? 'Blocked' : 'Active'}</span>
                     </div>
                 </td>
-                <td>
-                    <button onclick="toggleBlock(${s.id})" class="btn btn-sm ${s.isBlocked ? 'btn-success' : 'btn-danger'}" title="${s.isBlocked ? 'Unblock User' : 'Block User'}" style="width:auto; padding: 0.4rem 0.8rem;">
-                        ${s.isBlocked ? '<i class="fa-solid fa-unlock"></i> Unblock' : '<i class="fa-solid fa-ban"></i> Block'}
-                    </button>
-                    ${s.role !== 'admin' ? `
-                    <button onclick="deleteUser(${s.id})" class="btn btn-sm btn-danger" title="Delete User" style="margin-left:0.5rem; width:auto; padding: 0.4rem 0.8rem;">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>` : ''}
+                <td data-label="Actions">
+                    <div class="row-actions" style="display:flex; gap:0.5rem;">
+                        <button onclick="toggleBlock(${s.id})" class="btn btn-sm ${s.isBlocked ? 'btn-success' : 'btn-danger'}" title="${s.isBlocked ? 'Unblock User' : 'Block User'}" style="width:auto; padding: 0.4rem 0.8rem;">
+                            ${s.isBlocked ? '<i class="fa-solid fa-unlock"></i> Unblock' : '<i class="fa-solid fa-ban"></i> Block'}
+                        </button>
+                        ${s.role !== 'admin' ? `
+                        <button onclick="deleteUser(${s.id})" class="btn btn-sm btn-danger" title="Delete User" style="width:auto; padding: 0.4rem 0.8rem;">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>` : ''}
+                    </div>
                 </td>
             </tr>
         `).join('');
@@ -1076,7 +1078,7 @@ const loadAdmins = async () => {
 
         list.innerHTML = admins.map(admin => `
             <tr>
-                <td>
+                <td data-label="Admin">
                     <div style="display:flex; align-items:center; gap:0.8rem;">
                         <div style="width:32px; height:32px; background:linear-gradient(135deg, var(--primary), #818cf8); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:600; font-size:0.9rem;">
                             ${admin.username.charAt(0).toUpperCase()}
@@ -1084,9 +1086,9 @@ const loadAdmins = async () => {
                         <span style="font-weight:500; color:var(--text-main);">${admin.username}</span>
                     </div>
                 </td>
-                <td style="color:var(--text-muted);">${admin.email}</td>
-                <td style="color:var(--text-muted); font-size:0.9rem;">${formatDate(admin.createdAt)}</td>
-                <td>
+                <td data-label="Email" style="color:var(--text-muted); overflow-wrap:anywhere;">${admin.email}</td>
+                <td data-label="Created" style="color:var(--text-muted); font-size:0.9rem;">${formatDate(admin.createdAt)}</td>
+                <td data-label="Actions">
                     <button onclick="deleteAdmin(${admin.id})" class="btn btn-sm btn-danger" title="Delete Admin" style="padding: 0.4rem 0.8rem;">
                         <i class="fa-solid fa-trash"></i> Delete
                     </button>
@@ -1350,12 +1352,12 @@ const renderAdminCourses = () => {
 
     tbody.innerHTML = myCourses.map(c => `
         <tr>
-            <td>${c.code ? `<span class="course-code">${escapeHtml(c.code)}</span>` : '<span class="text-muted">—</span>'}</td>
-            <td style="font-weight:600;">${escapeHtml(c.name)}</td>
-            <td class="text-muted">${c.description ? escapeHtml(c.description) : '—'}</td>
-            <td><i class="fa-solid fa-users"></i> ${c.enrolledCount}</td>
-            <td><i class="fa-solid fa-file-lines"></i> ${c.noteCount}</td>
-            <td>
+            <td data-label="Code">${c.code ? `<span class="course-code">${escapeHtml(c.code)}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td data-label="Course" style="font-weight:600;">${escapeHtml(c.name)}</td>
+            <td data-label="Description" class="text-muted" style="overflow-wrap:anywhere;">${c.description ? escapeHtml(c.description) : '—'}</td>
+            <td data-label="Registered"><i class="fa-solid fa-users"></i> ${c.enrolledCount}</td>
+            <td data-label="Notes"><i class="fa-solid fa-file-lines"></i> ${c.noteCount}</td>
+            <td data-label="Actions">
                 <button onclick="deleteCourse(${c.id})" class="btn btn-sm btn-danger" title="Delete course">
                     <i class="fa-solid fa-trash"></i>
                 </button>
