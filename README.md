@@ -13,7 +13,7 @@ A note-sharing platform for **AIUB (American International University-Bangladesh
 **Roles & authentication**
 - Two roles with separate panels: **Admin** (upload, manage users, manage courses) and **Student** (browse, search, download)
 - Session-based login with bcrypt password hashing
-- Optional email flows: student self-registration with email verification, forgot/reset password (needs SMTP, see [EMAIL_SETUP.md](EMAIL_SETUP.md))
+- Optional email flows: student self-registration with email verification, forgot/reset password
 
 **Notes & files**
 - PDF/DOC/DOCX upload up to 25 MB (`MAX_UPLOAD_MB` configurable)
